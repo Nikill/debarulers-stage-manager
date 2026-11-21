@@ -12,7 +12,7 @@ class LiveAPI {
  call(fn){if(fn==='fire'){slot=scenes.findIndex(s=>s.id===this.id);playing=1;}}
 }
 const text={},c={LiveAPI,Task:function(){this.repeat=()=>{};this.cancel=()=>{};},Date,Math,Number,String,Error,
- patcher:{getnamed:n=>({message:(k,v)=>text[n]=v})}};
+ patcher:{message(){},getnamed:n=>({message:(k,...v)=>{if(k==='set'||k==='setlist')text[n]=v[0];}})}};
 vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'stage_click.js'),'utf8'),c);
 c.init();c.choose(1);c.poll();
 text.newname='Paper Kites';text.newbpm='126.';
@@ -22,8 +22,23 @@ const panel=top.boxes.find(b=>b.box.patcher).box.patcher,[,,W,H]=panel.rect;
 const rgb=a=>`rgb(${a.slice(0,3).map(v=>Math.round(v*255))})`,esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const out=[`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif" xml:space="preserve" style="white-space:pre">`,
  `<rect width="${W}" height="${H}" fill="${rgb(panel.bgcolor)}"/>`];
+// The setlist view is a jsui: run setlist_ui.js against a mock mgraphics that writes SVG.
+function jsui(b) {
+ const [x,y,w,h]=b.presentation_rect,o=[];let col='',font=16,at=[0,0],shape=null,pts=[];
+ const mg={size:[w,h],init(){},redraw(){},set_source_rgba:(r,g,bl,a)=>col=`fill="${rgb([r,g,bl])}"${a<1?` fill-opacity="${a}"`:''}`,
+  rectangle:(rx,ry,rw,rh)=>shape=`<rect x="${x+rx}" y="${y+ry}" width="${rw}" height="${rh}"`,
+  rectangle_rounded:(rx,ry,rw,rh,r)=>shape=`<rect x="${+(x+rx).toFixed(2)}" y="${+(y+ry).toFixed(2)}" width="${+rw.toFixed(2)}" height="${+rh.toFixed(2)}" rx="${r}"`,
+  fill:()=>{o.push(shape?`${shape} ${col}/>`:`<polygon points="${pts.map(q=>q.map(n=>+n.toFixed(2)).join(',')).join(' ')}" ${col}/>`);shape=null;pts=[];},
+  line_to:(tx,ty)=>pts.push([x+tx,y+ty]),close_path(){},select_font_face(){},set_font_size:f=>font=f,
+  text_measure:t=>[t.length*font*0.52,font],move_to:(tx,ty)=>{at=[x+tx,y+ty];pts=[at];},show_text:t=>o.push(`<text x="${+at[0].toFixed(2)}" y="${+at[1].toFixed(2)}" font-size="${font}" ${col}>${esc(t)}</text>`)};
+ const v={mgraphics:mg,outlet(){},JSON,Math,String};vm.createContext(v);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,b.filename),'utf8'),v);v.setlist(text[b.varname]);v.paint();
+ return o;
+}
 for(const {box:b} of panel.boxes) {
- if(!b.presentation_rect) continue;
+ if(!b.presentation_rect||b.hidden) continue;
+ if(b.maxclass==='jsui') { out.push(...jsui(b)); continue; }
+ if(b.maxclass==='panel') continue;
  const [x,y,w,h]=b.presentation_rect,t=esc(b.varname in text?text[b.varname]:b.text||''),f=b.fontsize||panel.default_fontsize,col=rgb(b.textcolor||[1,1,1,1]);
  if(b.maxclass==='textbutton') out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${b.rounded||0}" fill="${rgb(b.bgcolor)}"/>`,
   `<text x="${x+w/2}" y="${y+h/2}" font-size="${f}" fill="${col}" text-anchor="middle" dominant-baseline="central">${t}</text>`);

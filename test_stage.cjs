@@ -18,7 +18,7 @@ class API {
  if(fn==='create_clip'){model.scenes[this.id-100].has=1;model.clips[this.id-100]={length:arg};}const cl=model.clips[this.id-1000];if(fn==='add_new_notes')cl.notes=(cl.notes||[]).concat(arg.notes);
  if(fn==='remove_notes_extended'){const [p0,ps,t0,ts]=[...arguments].slice(1);cl.notes=(cl.notes||[]).filter(n=>!(n.pitch>=p0&&n.pitch<p0+ps&&n.start_time>=t0&&n.start_time<t0+ts));}if(fn==='fire'){model.slot=model.scenes.findIndex(s=>s.id===this.id);model.playing=1;model.tempo=model.scenes[model.slot].bpm;}if(fn==='stop_playing')model.playing=0;if(fn==='stop_all_clips')model.slot=-1;}
 }
-const ui={};const c={LiveAPI:API,Task:function(){this.cancel=()=>{};this.repeat=()=>{};},Date,Math,Number,String,Error,patcher:{getnamed:n=>({message:(k,v)=>ui[n]=v})}};
+const ui={},scripts=[];const c={LiveAPI:API,Task:function(){this.cancel=()=>{};this.repeat=()=>{};},Date,Math,Number,String,Error,patcher:{message:(...a)=>scripts.push(a.join(' ')),getnamed:n=>({message:(k,...v)=>k==='set'||k==='setlist'?ui[n]=v[0]:ui[n+'.'+k]=v})}};
 vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/stage_click.js','utf8'),c);
 c.init();assert.equal(c.currentId,10);
 // A scene with no click clip (e.g. Live's default empty scenes) is not part of the setlist.
@@ -70,7 +70,7 @@ class API2 {
   if(fn==='delete_clip'){const o=slotOf(this.id);m.clips[o.t][o.i]=null;}
   if(fn==='fire'){m.playing=1;m.slot=m.scenes.findIndex(s=>s.id===this.id);}}
 }
-const ui2={},e={LiveAPI:API2,Task:function(){this.cancel=()=>{};this.repeat=()=>{};},Date,Math,Number,String,Error,patcher:{getnamed:n=>({message:(k,v)=>ui2[n]=v})}};
+const ui2={},objs2={},scripts2=[],e={LiveAPI:API2,Task:function(){this.cancel=()=>{};this.repeat=()=>{};},Date,Math,Number,String,Error,patcher:{message:(...a)=>scripts2.push(a.join(' ')),getnamed:n=>objs2[n]||(objs2[n]={message:(k,...v)=>k==='set'||k==='setlist'?ui2[n]=v[0]:ui2[n+'.'+k]=v})}};
 vm.createContext(e);vm.runInContext(fs.readFileSync(__dirname+'/stage_click.js','utf8'),e);
 e.init();assert.deepEqual(e.scenes.map(s=>s.name),['A','B','D']);// 'Gap' has no click clip
 const names=()=>m.scenes.map(s=>s.name),row=t=>m.clips[t].join();
@@ -94,7 +94,7 @@ m={scenes:[sc(60,'A',120),sc(61,'+A2',150),sc(62,'+ A3',140),sc(63,'B',100),sc(6
  clips:{2:['a','a2','a3','b',null,null,'c'],5:['A','A2',null,'B','x',null,'C']},playing:0,slot:-1,next:70,calls:[]};
 e.init();assert.deepEqual(e.scenes.map(s=>s.name),['A','B','C']);assert.deepEqual(e.scenes[0].parts.map(q=>q.name),['A2','A3']);
 // Playing a part (e.g. reached by a scene Follow Action) keeps its song current and shows which part.
-m.playing=1;m.slot=2;e.currentId=63;e.pendingId=0;e.noteUntil=0;e.poll();assert.equal(e.currentId,60);assert(ui2.status.includes('PART 3 of 3: A3'));assert(ui2.row0.includes('3 parts'));
+m.playing=1;m.slot=2;e.currentId=63;e.pendingId=0;e.noteUntil=0;e.poll();assert.equal(e.currentId,60);assert(ui2.status.includes('PART 3 of 3: A3'));assert(JSON.parse(ui2.list).rows[0].text.includes('3 parts'));
 e.lastPress=0;e.next();assert.equal(m.slot,3);e.poll();assert.equal(e.currentId,63);// NEXT skips the parts
 e.stop();m.playing=0;e.pendingId=0;e.editmode(1);
 // Moves carry the whole block (song + parts) on every track, with scene settings; the gap stays between songs.
@@ -111,6 +111,59 @@ c.text('+Bridge');c.bpm(160);c.add();assert.equal(model.scenes[after].name,'+Bri
 assert.equal(c.scenes.length,songs);assert.deepEqual(c.scenes[0].parts.map(q=>q.name),['Bridge']);assert(ui.status.includes('part'));
 c.text('+Outro');c.bpm(90);c.add();assert.deepEqual(c.scenes[0].parts.map(q=>q.name),['Bridge','Outro']);assert.equal(model.scenes[after+1].name,'+Outro');
 c.text('+X');c.update();assert(ui.status.includes('edit its parts in Live'));
+// Drag and drop: the song lands at the drop position with its parts; songs in between shift, the empty scene stays between the same positions.
+m={scenes:[sc(80,'A',120),sc(81,'+A2',150),sc(82,'B',135),sc(83,'Gap',100),sc(84,'D',90)],clips:{2:['a','a2','b',null,'d'],5:['A',null,'B','x','D']},playing:0,slot:-1,next:90,calls:[]};
+e.editmode(0);e.init();e.drop(0,2);assert(ui2.status.includes('EDIT SETLIST first'));assert.deepEqual(names(),['A','+A2','B','Gap','D']);
+e.editmode(1);m.playing=1;e.drop(0,2);assert(ui2.status.includes('Stop playback'));assert.deepEqual(names(),['A','+A2','B','Gap','D']);m.playing=0;
+e.drop(0,2);assert.deepEqual(names(),['B','D','Gap','A','+A2']);assert.equal(row(2),'b,d,,a,a2');assert.equal(row(5),'B,D,x,A,');
+assert.deepEqual(m.scenes.map(s=>s.tempo),[135,90,100,120,150]);assert.equal(m.scenes.length,5);assert.equal(e.at(e.currentId),2);assert.equal(e.scenes[2].parts.length,1);assert(ui2.status.includes('position 3'));
+e.drop(2,0);assert.deepEqual(names(),['A','+A2','B','Gap','D']);assert.equal(row(2),'a,a2,b,,d');assert.equal(row(5),'A,,B,x,D');assert.equal(e.at(e.currentId),0);
+// ON AIR look: red-orange frame and status in edit mode, back to normal after.
+e.poll();assert.deepEqual(ui2['frame.bordercolor'],[1,0.27,0.13,1]);assert.equal(ui2['status.textcolor'][0],1);assert.equal(JSON.parse(ui2.list).edit,1);assert(ui2.page.includes('drag'));
+e.editmode(0);e.poll();assert.equal(ui2['frame.bordercolor'][3],0);assert.deepEqual(ui2['status.textcolor'],[0.98,0.72,0.37,1]);assert.equal(JSON.parse(ui2.list).edit,0);
+// Concert mode: cover flow around the current song, transport shown. Edit mode: the whole setlist as a grid, without the transport.
+m={scenes:Array.from({length:20},(_,i)=>sc(100+i,'S'+i,100+i)),clips:{2:Array(20).fill('c'),5:Array(20).fill(null)},playing:0,slot:-1,next:200,calls:[]};
+e.init();e.poll();let pl=JSON.parse(ui2.list);assert.equal(pl.rows.length,20);assert(pl.rows[19].text.includes('20. S19'));assert.deepEqual([pl.rows[19].name,pl.rows[19].bpm,pl.rows[19].parts],['S19','119',0]);
+assert.equal(objs2.page.hidden,1);assert.equal(objs2.stop.hidden,0);assert.equal(scripts2.at(-1),'script sendbox list presentation_rect 28 398 1004 256');
+e.lastPress=0;e.pendingId=0;e.choose(17);assert.equal(m.slot,17);e.poll();assert.equal(JSON.parse(ui2.list).current,17);
+e.stop();m.playing=0;e.pendingId=0;e.editmode(1);assert.equal(JSON.parse(ui2.list).edit,1);assert(ui2.page.includes('20 songs'));assert.equal(objs2.page.hidden,0);
+for(const x of ['previous','stop','start','next','nexttitle']) assert.equal(objs2[x].hidden,1);assert.equal(scripts2.at(-1),'script sendbox list presentation_rect 28 294 1004 360');
+e.choose(2);e.editmode(0);assert.equal(JSON.parse(ui2.list).current,2);for(const x of ['previous','stop','start','next','nexttitle']) assert.equal(objs2[x].hidden,0);assert.equal(objs2.page.hidden,1);assert.equal(scripts2.at(-1),'script sendbox list presentation_rect 28 398 1004 256');
+// Cover flow browsing moves only the view; a new current song brings it back. FIRST SONG: stopped, song 1 becomes current; playing, only the view moves.
+const flowOf=()=>JSON.parse(ui2.list),fired=()=>m.calls.filter(f=>f==='fire').length,f0=fired();
+e.browse(1);e.browse(1);assert.deepEqual([flowOf().current,flowOf().center],[2,4]);assert.equal(fired(),f0);
+e.browse(-10);assert.equal(flowOf().center,0);e.browse(1);e.browse(1);assert.equal(flowOf().center,2);e.browse(30);assert.equal(flowOf().center,19);
+e.firstsong();assert.deepEqual([flowOf().current,flowOf().center],[0,0]);assert(ui2.status.includes('First song'));assert.equal(m.playing,0);assert.equal(fired(),f0);
+e.lastPress=0;e.choose(5);e.poll();assert.equal(flowOf().current,5);e.browse(3);assert.equal(flowOf().center,8);
+e.firstsong();assert.deepEqual([flowOf().current,flowOf().center],[5,0]);
+e.lastPress=0;e.next();e.poll();assert.deepEqual([flowOf().current,flowOf().center],[6,6]);e.stop();m.playing=0;e.pendingId=0;
+// Setlist view (jsui): play mode launches on click; edit mode drags a title onto another position.
+const out=[],mg={init(){},size:[1004,222],redraw(){},set_source_rgba(){},rectangle_rounded(){},rectangle(){},fill(){},line_to(){},close_path(){},select_font_face(){},set_font_size(){},text_measure:t=>[t.length*8,14],move_to(){},show_text(){}};
+const v={mgraphics:mg,outlet:(n,...a)=>out.push(a.join(' ')),JSON,Math,String};vm.createContext(v);vm.runInContext(fs.readFileSync(__dirname+'/setlist_ui.js','utf8'),v);
+const rows=(n,edit,current)=>JSON.stringify({rows:Array.from({length:n},(_,i)=>({name:'Song with a rather long title number '+i,bpm:'120',parts:i%3,text:(i+1)+'. Song with a rather long title number '+i})),current,edit}),rows10=edit=>rows(10,edit,0);
+// Concert mode (222 px high): KPI band on top, then 5 cards; the middle one is the current song. Clicks launch the card's song, missing neighbours ignore clicks.
+v.setlist(rows(20,0,0));v.paint();v.onclick(240,150);v.onclick(500,100);v.onclick(900,150);v.onclick(500,20);assert.deepEqual(out,['choose 0','choose 2']);
+out.length=0;v.setlist(rows(20,0,19));v.paint();v.onclick(900,150);v.onclick(40,150);v.onclick(240,150);assert.deepEqual(out,['choose 17','choose 18']);
+out.length=0;v.setlist(rows(20,0,5));v.paint();v.onclick(500,45);v.ondrag(10,170,1);v.ondrag(10,10,0);assert.deepEqual(out,[]);// no drag in concert mode
+out.length=0;v.setlist(JSON.stringify({rows:[],current:-1,edit:0}));v.paint();v.onclick(500,100);assert.deepEqual(out,[]);
+out.length=0;v.ondrag(10,170,1);v.ondrag(10,10,0);assert.deepEqual(out,[]);// no drag in concert mode
+// Browsing: the middle card is 'center' (song 10), the current song (6) stays highlighted elsewhere; band buttons send firstsong / browse.
+const flow=(current,center)=>JSON.stringify({rows:JSON.parse(rows(20,0,0)).rows,current,center,edit:0});
+out.length=0;v.setlist(flow(5,9));v.paint();v.onclick(500,100);v.onclick(900,150);v.onclick(60,15);v.onclick(150,15);v.onclick(980,15);
+assert.deepEqual(out,['choose 9','choose 11','firstsong','browse -1','browse 1']);
+out.length=0;v.setlist(flow(5,19));v.paint();v.onclick(980,15);v.onclick(150,15);v.setlist(flow(5,0));v.onclick(150,15);assert.deepEqual(out,['browse -1']);// arrows off at the ends
+// Edit mode: every song on screen (10 songs: 2 columns of 5, smaller rows).
+out.length=0;
+out.length=0;v.setlist(rows10(1));v.onclick(10,10);v.ondrag(12,150,1);v.paint();v.ondrag(12,150,0);assert.deepEqual(out,['choose 0','drop 0 3']);
+out.length=0;v.onclick(10,10);v.ondrag(12,12,0);assert.deepEqual(out,['choose 0']);// no movement: select only
+out.length=0;v.onclick(10,10);v.ondrag(10,400,1);v.ondrag(10,400,0);assert.deepEqual(out,['choose 0']);// released outside: cancelled
+// TAP tempo: taps 500 ms apart give 120 BPM in the BPM field; a pause over 2 s starts a new count.
+let now=100000;e.Date={now:()=>now};
+e.tap();assert(ui2.status.includes('keep tapping'));now+=500;e.tap();now+=500;e.tap();assert.equal(ui2.newbpm,120);assert.equal(e.newBpm,120);assert(ui2.status.includes('120 BPM (3 taps)'));
+now+=480;e.tap();assert.equal(ui2.newbpm,122);// average over the taps
+now+=3000;e.tap();assert(ui2.status.includes('keep tapping'));now+=600;e.tap();assert.equal(ui2.newbpm,100);
+for(let k=0;k<12;k++){now+=400;e.tap();}assert.equal(ui2.newbpm,150);assert(ui2.status.includes('(8 taps)'));// only the last 8 taps count
+now+=1990;e.tap();assert(ui2.status.includes('(8 taps)'));e.Date=Date;// a pause under 2 s keeps counting
 const p=JSON.parse(fs.readFileSync(__dirname+'/Debarulers-Stage-Manager.maxpat'));
 function validate(p){const ids=new Set(p.boxes.map(b=>b.box.id));for(const l of p.lines){assert(ids.has(l.patchline.source[0]));assert(ids.has(l.patchline.destination[0]));}for(const b of p.boxes)if(b.box.patcher)validate(b.box.patcher);}
 validate(p.patcher);
@@ -122,7 +175,10 @@ assert(wire('sel36,0','ggate,1')&&wire('ggate,0','trigA,0')&&wire('ggate,1','tri
 const pan=p.patcher.boxes.find(b=>b.box.patcher).box.patcher,pwire=(x,y)=>pan.lines.some(l=>l.patchline.source[0]===x&&l.patchline.destination[0]===y),cmd=id=>pan.boxes.find(b=>b.box.id===id).box.text;
 assert(pwire('editmode','editpre')&&pwire('editpre','js')&&cmd('editpre')==='prepend editmode');
 for(const [b,c,t] of [['moveup','moveupcmd','moveup'],['movedown','movedowncmd','movedown'],['delete','deletecmd','remove']]) assert(pwire(b,c)&&pwire(c,'js')&&cmd(c)===t);
-const {pack,unpack,NAME}=require('./build_amxd.cjs'),js=fs.readFileSync(__dirname+'/stage_click.js'),amxd=pack(p,{'stage_click.js':js}),back=unpack(amxd);
-assert.equal(amxd.toString('latin1',8,12),'iiii');assert.deepEqual(Object.keys(back),[NAME,'stage_click.js']);assert(back['stage_click.js'].equals(js));
+const box=id=>pan.boxes.find(b=>b.box.id===id).box;
+assert(pwire('list','js')&&box('list').maxclass==='jsui'&&box('list').filename==='setlist_ui.js'&&box('list').varname==='list');
+assert(!pan.boxes.some(b=>/^row\d/.test(b.box.id)));assert(!pan.boxes.some(b=>/^page(up|down)/.test(b.box.id)));assert(pwire('tap','tapcmd')&&pwire('tapcmd','js')&&cmd('tapcmd')==='tap');assert.equal(pan.boxes[0].box.id,'frame');for(const x of ['previous','stop','start','next','nexttitle','page','list']) assert(pan.boxes.some(b=>b.box.varname===x),x);// names edit mode hides or movesassert.equal(box('frame').ignoreclick,1);
+const {pack,unpack,NAME}=require('./build_amxd.cjs'),js=fs.readFileSync(__dirname+'/stage_click.js'),ujs=fs.readFileSync(__dirname+'/setlist_ui.js'),amxd=pack(p,{'stage_click.js':js,'setlist_ui.js':ujs}),back=unpack(amxd);
+assert.equal(amxd.toString('latin1',8,12),'iiii');assert.deepEqual(Object.keys(back),[NAME,'stage_click.js','setlist_ui.js']);assert(back['stage_click.js'].equals(js));assert(back['setlist_ui.js'].equals(ujs));
 const dev=JSON.parse(back[NAME].toString('utf8').replace(/\0$/,''));assert.equal(dev.patcher.project.amxdtype,0x69696969);assert.deepEqual(dev.patcher.boxes,p.patcher.boxes);
-console.log('PASS: start, stop, next/previous, empty scenes hidden, boundaries, external launch, cancellation, reorder, setlist add/update, per-song accent, edit mode move/delete, song parts, click synth wiring, patch wiring, frozen amxd packing. Live/Max runtime still untested.');
+console.log('PASS: start, stop, next/previous, empty scenes hidden, boundaries, external launch, cancellation, reorder, setlist add/update, per-song accent, edit mode move/delete, drag and drop, concert cover flow with browse / first song, full edit grid without transport, ON AIR edit look, tap tempo, song parts, click synth wiring, patch wiring, frozen amxd packing. Live/Max runtime still untested.');

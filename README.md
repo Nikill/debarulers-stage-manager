@@ -1,6 +1,6 @@
 # Debarulers Stage Manager, prototype v0.1
 
-A Max for Live panel for driving the scenes of your Ableton set: big song name and BPM, clickable setlist, previous, next, restart and stop, plus a setlist editor (song name + BPM) and a built-in Pro Tools-style click.
+A Max for Live panel for driving the scenes of your Ableton set: big song name and BPM, clickable setlist (a cover flow on stage, the whole list on one screen in edit mode), previous, next, restart and stop, plus a setlist editor (song name + BPM) and a built-in Pro Tools-style click.
 
 ![Stage Manager panel](docs/panel.svg)
 
@@ -14,30 +14,34 @@ A Max for Live panel for driving the scenes of your Ableton set: big song name a
 2. Drag it onto the MIDI track that plays the click, **as its instrument, outside any Rack**. It replaces the Drum Rack: the device synthesises the click itself (C1 = accent, any other note = beat).
 3. Click **OPEN PANEL**, then REFRESH if needed. Save the Ableton set.
 
-To build locally: `node build_amxd.cjs` writes the frozen `dist/Debarulers-Stage-Manager.amxd`, with `stage_click.js` embedded in it. Pushing a `v*` tag attaches the zip to a GitHub Release.
+To build locally: `node build_amxd.cjs` writes the frozen `dist/Debarulers-Stage-Manager.amxd`, with `stage_click.js` and `setlist_ui.js` (the setlist view) embedded in it. Pushing a `v*` tag attaches the zip to a GitHub Release.
 
 ## Manual install from the Max editor (fallback)
 
-1. Unzip the folder and keep it somewhere permanent, e.g. Documents/Debarulers-Stage-Manager. Keep `stage_click.js` next to the future `.amxd` file.
+1. Unzip the folder and keep it somewhere permanent, e.g. Documents/Debarulers-Stage-Manager. Keep `stage_click.js` and `setlist_ui.js` next to the future `.amxd` file.
 2. In your Ableton set, drop an empty **Max Instrument** on the MIDI track that plays the click, in place of the Drum Rack and outside any Rack. Only one instance is needed.
 3. Click the device's edit button to open Max. In Max: File > Open, pick `Debarulers-Stage-Manager.maxpat`. Switch to Patching mode if presentation hides the objects, unlock the patch (`Cmd + E`), then select all and copy (`Cmd + A`, `Cmd + C`).
 4. Go back to the empty Max Instrument window opened from Live. Switch to Patching mode, unlock, select and delete its objects, then paste. The supplied patch already contains `midiin`, `plugout~` and `live.thisdevice`.
-5. Save this **Max for Live device** with Save As, as `Debarulers-Stage-Manager.amxd`, **in the same folder as `stage_click.js`**. Close the editor. Reload the saved device on the click track so the API and script lookup initialise. Do not just rename the `.maxpat` to `.amxd`.
+5. Save this **Max for Live device** with Save As, as `Debarulers-Stage-Manager.amxd`, **in the same folder as `stage_click.js` and `setlist_ui.js`**. Close the editor. Reload the saved device on the click track so the API and script lookup initialise. Do not just rename the `.maxpat` to `.amxd`.
 6. Click **OPEN PANEL**. If needed, click REFRESH. The floating window shows the tracked track name at the bottom. Save the Ableton set.
 
-Once validated, you can freeze the device from Max to embed its dependencies. Until it is frozen, keep the `.js` next to the `.amxd` and share both files together.
+Once validated, you can freeze the device from Max to embed its dependencies. Until it is frozen, keep the two `.js` files next to the `.amxd` and share them together.
 
 ## Building the setlist
 
 At the bottom of the panel, type a song name and its BPM:
 
 - **ADD SONG** inserts a scene right after the last song (empty scenes stay below), named after the song, with its tempo enabled, and creates a looped one-bar 4/4 click clip on the tracked track: C1 (accent) on beat 1, C#1 on beats 2-4.
+- **TAP** (next to the BPM field) sets the BPM by tapping on the beat: from the second tap, the average of the last 8 taps goes into the BPM field and the status line. A pause of more than 2 seconds starts a new count.
 - **ACCENT ON / NO ACCENT** picks, per song, whether beat 1 is accented. ADD SONG and UPDATE CURRENT write it into the song's clip: the first beat of every 4/4 bar becomes C1 (accent) or C#1 (plain). Other notes are left alone.
 - **UPDATE CURRENT** renames, re-tempos and re-accents the song shown at the top.
 - **ACCENT 1** on the device face (next to OPEN PANEL) is the global switch, saved with the set: off, every song plays without accent whatever its clip says.
 
-To reorder or delete songs from the panel, stop playback and turn on **EDIT SETLIST**. Clicking a title then only selects it, without launching it:
+In concert mode the setlist is a cover flow: the current song big in the middle, the 2 previous songs on the left and the 2 next on the right, under a `SONG 3 / 12` counter with a progress bar through the set. Click a card to launch that song. The arrows ◀ ▶ above the cards scroll through the setlist without launching anything (the current song stays green, the counter says which song you are viewing); the view comes back to the current song as soon as a song is launched. **FIRST SONG** goes back to the top of the setlist: when stopped, song 1 becomes the current song and START plays it; during playback, it only scrolls the view. In edit mode the transport buttons (PREVIOUS, STOP, START, NEXT) and the Next line disappear and the whole setlist takes their space, without pages: 2 columns up to 16 songs, 3 up to 24, one more column per 8 songs beyond (rows get smaller as the list grows).
 
+To reorder or delete songs from the panel, stop playback and turn on **EDIT SETLIST**. The panel goes "On Air": red-orange frame around the window, red-orange status line and EDIT ON button, selected song in red-orange. Clicking a title then only selects it, without launching it:
+
+- **Drag a title** onto another position to move the song there, with its parts. Songs in between shift by one place; empty scenes stay between the same positions. Release outside the list to cancel.
 - **MOVE UP / MOVE DOWN** swaps the selected song with the previous or next song: their clips on every track, name, tempo, time signature and color. Empty scenes in between stay where they are.
 - **DELETE** removes the selected song's scene, with its clips on every track, like deleting the scene in Live. Press it twice within 4 seconds to confirm.
 
@@ -78,13 +82,16 @@ The device synthesises a short sine blip modelled on the Pro Tools click, so no 
 | NEXT | Launches the next scene in a single press. |
 | PREVIOUS | Launches the previous scene in a single press. |
 | STOP | Immediately stops all Session clips, cancels pending launches and stops the global transport. |
-| Click a title | Launches that scene directly. |
-| PAGE - / PAGE + | Shows other titles without changing playback. |
+| Click a card / title | Launches that song (selects it in edit mode). |
+| ◀ / ▶ | Concert mode: scroll the cover flow one song, without launching. |
+| FIRST SONG | Back to song 1: makes it current when stopped, only scrolls the view during playback. |
+| Drag a title | In edit mode, moves the song to where it is dropped. |
 | REFRESH | Rescans scenes, or retries the connection after install. |
 | ADD SONG | Creates a scene + click clip from the name and BPM fields. |
+| TAP | Tap tempo into the BPM field for ADD SONG / UPDATE CURRENT. |
 | ACCENT ON / NO ACCENT | Per-song accent used by ADD SONG and UPDATE CURRENT. |
 | UPDATE CURRENT | Writes the name, BPM and accent fields to the current song. |
-| EDIT SETLIST | Edit mode: titles select instead of launch; needs playback stopped. |
+| EDIT SETLIST | Edit mode (red-orange frame, whole setlist on screen): titles select instead of launch, drag to reorder; needs playback stopped. |
 | MOVE UP / MOVE DOWN | In edit mode, moves the selected song one place. |
 | DELETE | In edit mode, press twice to delete the selected song. |
 | ACCENT 1 (device face) | Global accent on/off for every song. |

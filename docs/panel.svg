@@ -15,36 +15,43 @@
 <text x="634.5" y="342" font-size="18" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">START / RESTART</text>
 <rect x="774" y="304" width="258" height="76" rx="10" fill="rgb(31,112,92)"/>
 <text x="903" y="342" font-size="26" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">NEXT</text>
-<text x="32" y="418.5" font-size="15" fill="rgb(232,240,247)">SETLIST  /  1 of 2</text>
-<rect x="804" y="398" width="108" height="28" rx="10" fill="rgb(41,51,69)"/>
-<text x="858" y="412" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">PAGE -</text>
-<rect x="924" y="398" width="108" height="28" rx="10" fill="rgb(41,51,69)"/>
-<text x="978" y="412" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">PAGE +</text>
-<rect x="28" y="440" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="275" y="462.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   1. Intro   /   92</text>
-<rect x="28" y="493" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="275" y="515.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central"> > 2. Stream   /   120</text>
-<rect x="28" y="546" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="275" y="568.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   3. Fantasy   /   135</text>
-<rect x="28" y="599" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="275" y="621.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   4. Nightdrive   /   104</text>
-<rect x="538" y="440" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="785" y="462.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   5. Hollow   /   88</text>
-<rect x="538" y="493" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="785" y="515.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   6. Paper Kites   /   126</text>
-<rect x="538" y="546" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="785" y="568.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   7. Low Tide   /   98</text>
-<rect x="538" y="599" width="494" height="45" rx="10" fill="rgb(31,38,51)"/>
-<text x="785" y="621.5" font-size="16" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">   8. Signal   /   140</text>
+<rect x="28" y="398" width="1004" height="256" fill="rgb(14,17,22)"/>
+<rect x="28" y="400" width="120" height="32" rx="10" fill="rgb(41,51,69)"/>
+<text x="54.2" y="421" font-size="13" fill="rgb(255,255,255)">FIRST SONG</text>
+<rect x="158" y="400" width="56" height="32" rx="10" fill="rgb(41,51,69)"/>
+<polygon points="179,416 192,408 192,424" fill="rgb(255,255,255)"/>
+<rect x="976" y="400" width="56" height="32" rx="10" fill="rgb(41,51,69)"/>
+<polygon points="1011,416 998,408 998,424" fill="rgb(255,255,255)"/>
+<text x="461.36" y="424" font-size="24" fill="rgb(255,255,255)">SONG 2 / 10</text>
+<rect x="28" y="440" width="1004" height="5" rx="2" fill="rgb(31,38,51)"/>
+<rect x="28" y="440" width="200.8" height="5" rx="2" fill="rgb(92,217,173)"/>
+<rect x="168.56" y="470.4" width="200.8" height="163.2" rx="14" fill="rgb(31,38,51)"/>
+<text x="180.56" y="492.4" font-size="14" fill="rgb(153,168,189)" fill-opacity="0.85">#1</text>
+<text x="237.76" y="560.4" font-size="24" fill="rgb(255,255,255)" fill-opacity="0.85">Intro</text>
+<text x="247.12" y="619.6" font-size="14" fill="rgb(153,168,189)" fill-opacity="0.85">92 BPM</text>
+<rect x="379.4" y="450" width="301.2" height="204" rx="14" fill="rgb(41,87,84)"/>
+<text x="391.4" y="475" font-size="17" fill="rgb(153,168,189)">#2</text>
+<text x="476.96" y="563.9" font-size="34" fill="rgb(255,255,255)">Stream</text>
+<text x="499.06" y="640" font-size="17" fill="rgb(255,255,255)">120 BPM</text>
+<rect x="690.64" y="470.4" width="200.8" height="163.2" rx="14" fill="rgb(31,38,51)"/>
+<text x="702.64" y="492.4" font-size="14" fill="rgb(153,168,189)" fill-opacity="0.85">#3</text>
+<text x="747.36" y="560.4" font-size="24" fill="rgb(255,255,255)" fill-opacity="0.85">Fantasy</text>
+<text x="765.56" y="619.6" font-size="14" fill="rgb(153,168,189)" fill-opacity="0.85">135 BPM</text>
+<rect x="901.48" y="492.84" width="130.52" height="118.32" rx="14" fill="rgb(31,38,51)"/>
+<text x="913.48" y="511.84" font-size="11" fill="rgb(153,168,189)" fill-opacity="0.55">#4</text>
+<text x="927.74" y="557.25" font-size="15" fill="rgb(255,255,255)" fill-opacity="0.55">Nightdrive</text>
+<text x="946.72" y="597.16" font-size="11" fill="rgb(153,168,189)" fill-opacity="0.55">104 BPM</text>
 <text x="32" y="685.6" font-size="14" fill="rgb(140,161,181)">Tracking: Click</text>
 <rect x="830" y="666" width="202" height="30" rx="10" fill="rgb(41,51,69)"/>
 <text x="931" y="681" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">REFRESH</text>
 <text x="32" y="729.6" font-size="14" fill="rgb(140,161,181)">Type a name and BPM, pick the accent: ADD SONG appends a song (+name adds a part to the shown song), UPDATE CURRENT rewrites it.</text>
 <text x="32" y="775.6" font-size="14" fill="rgb(140,161,181)">NEW SONG</text>
-<rect x="140" y="752" width="310" height="38" fill="rgb(28,33,43)"/>
+<rect x="140" y="752" width="250" height="38" fill="rgb(28,33,43)"/>
 <text x="144" y="772.2" font-size="18" fill="rgb(255,255,255)">Paper Kites</text>
-<rect x="460" y="752" width="100" height="38" fill="rgb(28,33,43)"/>
-<text x="464" y="772.2" font-size="18" fill="rgb(255,255,255)">126.</text>
+<rect x="400" y="752" width="100" height="38" fill="rgb(28,33,43)"/>
+<text x="404" y="772.2" font-size="18" fill="rgb(255,255,255)">126.</text>
+<rect x="510" y="752" width="50" height="38" rx="10" fill="rgb(41,51,69)"/>
+<text x="535" y="771" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">TAP</text>
 <rect x="700" y="752" width="160" height="38" rx="10" fill="rgb(41,51,69)"/>
 <text x="780" y="771" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">ADD SONG</text>
 <rect x="872" y="752" width="160" height="38" rx="10" fill="rgb(41,51,69)"/>

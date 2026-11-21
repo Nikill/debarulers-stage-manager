@@ -3,10 +3,17 @@ inlets = 1;
 outlets = 0;
 // Live 11/12, legacy Max js. UI only; audio stays in Live.
 var song, track, view, reader, poller;
-var scenes = [], currentId = 0, pendingId = 0, page = 0;
+var scenes = [], currentId = 0, pendingId = 0;
 var pendingAt = 0, lastPress = 0, tick = 0, ready = false;
 var note = '', noteUntil = 0;
-var ROWS = 8;
+// Concert mode shows a cover flow around the current song; edit mode shows the whole setlist as a grid, for drag and drop.
+// viewId: song in the middle of the cover flow while browsing with the arrows (0 = follow the current song).
+var viewId = 0, shownId = 0;
+var sentList = '', sentEdit = null;
+// Edit mode hides the transport and moves the setlist header and grid up into its space: [concert, edit] presentation rects.
+var TRANSPORT = ['previous', 'stop', 'start', 'next', 'nexttitle'];
+var PLACES = {list: [[28, 398, 1004, 256], [28, 294, 1004, 360]]};
+var ONAIR = [1, 0.27, 0.13, 1], AMBER = [0.98, 0.72, 0.37, 1];
 var newName = '', newBpm = 120, newAccent = true;
 var editMode = false, deleteId = 0, deleteAt = 0;
 var ACCENT = 36, BEAT = 37; // C1 = accent, C#1 = beat (the device plays any non-C1 note as beat)
@@ -14,9 +21,11 @@ function ui(name, text) {
     var o = this.patcher.getnamed(name);
     if (o) o.message('set', String(text));
 }
-function button(name, text) {
+function hide(name,on) { var o=this.patcher.getnamed(name); if(o) o.hidden=on?1:0; }
+function place(name,r) { this.patcher.message('script','sendbox',name,'presentation_rect',r[0],r[1],r[2],r[3]); }
+function send(name) {
     var o = this.patcher.getnamed(name);
-    if (o) o.message('text', String(text));
+    if (o) o.message.apply(o, Array.prototype.slice.call(arguments, 1));
 }
 function scalar(api, prop) { var a = api.get(prop); return Array.isArray(a) ? a[0] : a; }
 function ids(a) {
@@ -63,7 +72,6 @@ function scan() {
         currentId=selected.length && at(selected[0])>=0 ? selected[0] : (scenes.length?scenes[0].id:0);
     }
     if(pendingId && at(pendingId)<0) pendingId=0;
-    page=Math.min(page,Math.max(0,Math.ceil(scenes.length/ROWS)-1));
     render();
 }
 function partName(n) { return n.slice(1).trim() || 'Part'; }
@@ -102,11 +110,28 @@ function render() {
     ui('position',ci>=0 ? ('SONG '+(ci+1)+' / '+scenes.length) : 'SETLIST');
     ui('nexttitle',ci>=0 && ci+1<scenes.length ? 'Next: '+scenes[ci+1].name : 'End of setlist');
     var live=playing ? playingAt(slot) : null;
-    if(Date.now()>noteUntil) ui('status',pi>=0 ? 'PENDING: '+scenes[pi].name : live && current && current.parts.length ? 'PLAYING  /  PART '+(live.part+1)+' of '+(current.parts.length+1)+(live.part?': '+current.parts[live.part-1].name:'') : (playing && slot>=0?'PLAYING':editMode?'EDIT SETLIST: click a title, then MOVE UP / MOVE DOWN / DELETE':'STOPPED'));
-    ui('page','SETLIST  /  '+(page+1)+' of '+Math.max(1,Math.ceil(scenes.length/ROWS)));
-    for(var r=0;r<ROWS;r++) {
-        var s=scenes[page*ROWS+r];
-        button('row'+r,s ? ((s.id===currentId?' > ':'   ')+(page*ROWS+r+1)+'. '+s.name+'   /   '+bpmText(s)+(s.parts.length?'   /   '+(s.parts.length+1)+' parts':'')) : '');
+    if(Date.now()>noteUntil) ui('status',pi>=0 ? 'PENDING: '+scenes[pi].name : live && current && current.parts.length ? 'PLAYING  /  PART '+(live.part+1)+' of '+(current.parts.length+1)+(live.part?': '+current.parts[live.part-1].name:'') : (playing && slot>=0?'PLAYING':editMode?'EDIT SETLIST: drag a title to move it, or click it then MOVE UP / MOVE DOWN / DELETE':'STOPPED'));
+    ui('page',editMode ? 'EDIT SETLIST  /  '+scenes.length+(scenes.length===1?' song':' songs')+'  /  drag a title to move it' : '');
+    // The whole setlist goes to the jsui; only resent when it changes, so it does not redraw on every poll.
+    var rows=[];
+    for(var r=0;r<scenes.length;r++) {
+        var s=scenes[r];
+        rows.push({name:s.name,bpm:bpmText(s),parts:s.parts.length?s.parts.length+1:0,text:(s.id===currentId?' > ':'   ')+(r+1)+'. '+s.name+'   /   '+bpmText(s)+(s.parts.length?'   /   '+(s.parts.length+1)+' parts':'')});
+    }
+    // A new current song (launch, playback, edit selection) brings the cover flow back to it.
+    if(currentId!==shownId) { shownId=currentId; viewId=0; }
+    if(viewId && at(viewId)<0) viewId=0;
+    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0});
+    if(list!==sentList) { sentList=list; send('list','setlist',list); }
+    // ON AIR look in edit mode: red-orange frame around the window and red-orange status line.
+    if(sentEdit!==editMode) {
+        sentEdit=editMode;
+        // Edit mode: no transport (and no PAGE - / PAGE +, the edit view shows every song); the grid takes the freed space.
+        for(var t=0;t<TRANSPORT.length;t++) hide(TRANSPORT[t],editMode);
+        hide('page',!editMode);
+        for(var n in PLACES) place(n,PLACES[n][editMode?1:0]);
+        send('frame','bordercolor',ONAIR[0],ONAIR[1],ONAIR[2],editMode?1:0);
+        var col=editMode?ONAIR:AMBER; send('status','textcolor',col[0],col[1],col[2],col[3]);
     }
     ui('trackname',ready?'Tracking: '+String(scalar(track,'name')):'');
 }
@@ -122,17 +147,30 @@ function fireIndex(i) {
         reader.id=scenes[i].id;
         reader.call('fire');
         pendingId=scenes[i].id; pendingAt=Date.now(); noteUntil=0;
-        page=Math.floor(i/ROWS); render();
+        render();
     } catch(e) { pendingId=0; announce('Launch failed: '+e.message); }
 }
 function next() { if(allowed()) fireIndex(at(currentId)+1); }
 function previous() { if(allowed()) fireIndex(at(currentId)-1); }
 function start() { if(allowed()) fireIndex(at(currentId)); }
 function choose(r) {
-    var i=page*ROWS+Number(r);
+    var i=Number(r);
     // In edit mode a title is only selected, never launched.
     if(editMode) { if(scenes[i]) { currentId=scenes[i].id; noteUntil=0; render(); } return; }
     if(allowed()) fireIndex(i);
+}
+// Cover flow arrows: move the view one song, without launching anything.
+function browse(step) {
+    if(!scenes.length) return;
+    var c=viewId?at(viewId):at(currentId), i=Math.max(0,Math.min(scenes.length-1,c+Number(step)));
+    viewId=scenes[i].id===currentId?0:scenes[i].id; render();
+}
+// FIRST SONG: back to the top of the setlist. Stopped, song 1 becomes the current song (START plays it); playing, only the view moves.
+function firstsong() {
+    if(!scenes.length) return;
+    if(!pendingId && !(ready && Number(scalar(song,'is_playing'))===1)) { currentId=scenes[0].id; viewId=0; noteUntil=0; announce('First song: press START to play '+scenes[0].name); }
+    else viewId=scenes[0].id===currentId?0:scenes[0].id;
+    render();
 }
 function stop() {
     if(!ready) return;
@@ -142,12 +180,22 @@ function stop() {
         pendingId=0; noteUntil=0; render();
     } catch(e) { announce('Stop failed: '+e.message); }
 }
-function pageup() { page=Math.max(0,page-1); render(); }
-function pagedown() { page=Math.min(Math.max(0,Math.ceil(scenes.length/ROWS)-1),page+1); render(); }
 // Setlist editor: fields send 'text <name>' and 'bpm <n>' right before add/update.
 function text() { newName=Array.prototype.slice.call(arguments).join(' ').trim(); }
 function bpm(v) { newBpm=Number(v); }
 function noaccent(v) { newAccent=!Number(v); }
+// TAP next to the BPM field: average of the last taps (a pause over 2 s starts over), written into the field for ADD SONG.
+var taps = [];
+function tap() {
+    var now=Date.now();
+    if(taps.length && now-taps[taps.length-1]>2000) taps=[];
+    taps.push(now); if(taps.length>8) taps.shift();
+    if(taps.length<2) { announce('TAP: keep tapping on the beat'); return; }
+    var v=Math.round(60000*(taps.length-1)/(now-taps[0]));
+    if(v<20 || v>999) { announce('TAP: tempo out of range'); return; }
+    newBpm=v; send('newbpm','set',v);
+    announce('TAP: '+v+' BPM ('+taps.length+' taps)');
+}
 function entryOk() {
     if(!ready) { announce('Click REFRESH to connect'); return false; }
     if(!newName) { announce('Type a song name'); return false; }
@@ -177,7 +225,7 @@ function add() {
             {pitch:BEAT,start_time:2,duration:0.25,velocity:100},
             {pitch:BEAT,start_time:3,duration:0.25,velocity:100}]});
         downbeats(reader.id);
-        scan(); if(!part) page=Math.floor((scenes.length-1)/ROWS);
+        scan();
         announce((part?'Added part to '+host.name+': ':'Added: ')+newName+' / '+newBpm+' BPM'+(newAccent?'':' / no accent'));
     } catch(e) { announce('Add failed: '+e.message); scan(); }
 }
@@ -207,6 +255,7 @@ function update() {
 // Setlist edit mode: MOVE UP / MOVE DOWN / DELETE act on the current song, transport stopped only.
 function editmode(v) {
     editMode=!!Number(v); deleteId=0;
+    render();
     announce(editMode?'Edit mode: titles select instead of launch':'Edit mode off: titles launch songs');
 }
 function editOk() {
@@ -252,22 +301,39 @@ function permute(start,order) {
     } finally { for(r=n-1;r>=0;r--) song.call('delete_scene',base+r); }
 }
 function range(a,b) { var r=[]; for(var i=a;i<=b;i++) r.push(i); return r; }
+// Moves song i to position j as a whole block (song + parts). Songs in between shift by one place;
+// empty scenes stay between the same two positions.
+function moveTo(i,j) {
+    var s=scenes[i], a=Math.min(i,j), b=Math.max(i,j), songs=range(a,b), order=[], row=0, p;
+    songs.splice(i-a,1); songs.splice(j-a,0,i);
+    for(p=0;p<songs.length;p++) {
+        var k=songs[p];
+        if(k===i) row=order.length;
+        order=order.concat(range(scenes[k].index,lastIndex(scenes[k])));
+        if(p<songs.length-1) order=order.concat(range(lastIndex(scenes[a+p])+1,scenes[a+p+1].index-1));
+    }
+    try {
+        permute(scenes[a].index,order);
+        currentId=ids(song.get('scenes'))[scenes[a].index+row]; scan();
+        announce('Moved: '+s.name+' to position '+(j+1));
+    } catch(e) { announce('Move failed: '+e.message); scan(); }
+}
 function move(step) {
     var s=editOk(); if(!s) return;
     var i=at(s.id), j=i+step;
     if(j<0 || j>=scenes.length) { announce(j<0?'Already first':'Already last'); return; }
-    try {
-        // Swap the two songs as whole blocks (song + parts); empty scenes between them stay between them.
-        var lo=scenes[Math.min(i,j)], hi=scenes[Math.max(i,j)], gap=range(lastIndex(lo)+1,hi.index-1);
-        var order=range(hi.index,lastIndex(hi)).concat(gap,range(lo.index,lastIndex(lo)));
-        permute(lo.index,order);
-        var row=step<0 ? lo.index : lo.index+order.length-(lastIndex(lo)-lo.index+1);
-        currentId=ids(song.get('scenes'))[row]; scan(); page=Math.floor(j/ROWS); render();
-        announce('Moved: '+s.name+' to position '+(j+1));
-    } catch(e) { announce('Move failed: '+e.message); scan(); }
+    moveTo(i,j);
 }
 function moveup() { move(-1); }
 function movedown() { move(1); }
+// Drag and drop from the setlist view: song 'from' lands at position 'to'.
+function drop(from,to) {
+    from=Number(from); to=Number(to);
+    if(!scenes[from] || !scenes[to]) return;
+    if(editMode) currentId=scenes[from].id;
+    if(!editOk()) return;
+    if(from!==to) moveTo(from,to);
+}
 // DELETE removes the song's scene and its parts (every track's clip in them), so it asks for a second press within 4 s.
 function remove() {
     var s=editOk(); if(!s) return;

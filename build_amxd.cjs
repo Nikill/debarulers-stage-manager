@@ -1,4 +1,4 @@
-// Packs Debarulers-Stage-Manager.maxpat into a frozen instrument .amxd with stage_click.js embedded, no Max needed.
+// Packs Debarulers-Stage-Manager.maxpat into a frozen instrument .amxd with stage_click.js and setlist_ui.js embedded, no Max needed.
 // Layout matches devices saved by Max (Ableton/maxdevtools maxdiff/tests/test_files/FrozenTest.amxd):
 // 'ampf' u32le 4 'iiii' 'meta' u32le 4 u32le 7 'ptch' u32le len <ptch>
 // <ptch> = 'mx@c' u32be 16 u64be footerOffset, then the device JSON (NUL-terminated) and each file back to back,
@@ -41,8 +41,8 @@ function unpack(b) {
 if(require.main===module) {
  const dist=path.join(__dirname,'dist'),read=f=>fs.readFileSync(path.join(__dirname,f));
  fs.rmSync(dist,{recursive:true,force:true});fs.mkdirSync(dist);
- fs.writeFileSync(path.join(dist,NAME),pack(JSON.parse(read('Debarulers-Stage-Manager.maxpat')),{'stage_click.js':read('stage_click.js')}));
+ fs.writeFileSync(path.join(dist,NAME),pack(JSON.parse(read('Debarulers-Stage-Manager.maxpat')),{'stage_click.js':read('stage_click.js'),'setlist_ui.js':read('setlist_ui.js')}));
  fs.copyFileSync(path.join(__dirname,'README.md'),path.join(dist,'README.md'));
- console.log('Built dist/'+NAME+' (frozen, stage_click.js embedded)');
+ console.log('Built dist/'+NAME+' (frozen, stage_click.js and setlist_ui.js embedded)');
 }
 module.exports={pack,unpack,NAME};

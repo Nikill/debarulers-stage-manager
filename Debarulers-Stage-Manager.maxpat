@@ -118,6 +118,49 @@
             "boxes": [
               {
                 "box": {
+                  "id": "frame",
+                  "maxclass": "panel",
+                  "patching_rect": [
+                    1100,
+                    20,
+                    120,
+                    60
+                  ],
+                  "presentation": 1,
+                  "presentation_rect": [
+                    0,
+                    0,
+                    1060,
+                    810
+                  ],
+                  "varname": "frame",
+                  "background": 1,
+                  "ignoreclick": 1,
+                  "bgcolor": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "bgfillcolor_type": "color",
+                  "bgfillcolor_color": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "border": 6,
+                  "bordercolor": [
+                    1,
+                    0.27,
+                    0.13,
+                    0
+                  ],
+                  "rounded": 0
+                }
+              },
+              {
+                "box": {
                   "id": "js",
                   "maxclass": "newobj",
                   "patching_rect": [
@@ -582,16 +625,16 @@
                   "maxclass": "comment",
                   "patching_rect": [
                     28,
-                    401,
-                    650,
+                    262,
+                    1004,
                     25
                   ],
-                  "text": "SETLIST",
+                  "text": "EDIT SETLIST",
                   "presentation": 1,
                   "presentation_rect": [
                     28,
-                    401,
-                    650,
+                    262,
+                    1004,
                     25
                   ],
                   "varname": "page",
@@ -601,497 +644,36 @@
                     0.94,
                     0.97,
                     1
-                  ]
+                  ],
+                  "hidden": 1
                 }
               },
               {
                 "box": {
-                  "id": "pageup",
-                  "maxclass": "textbutton",
+                  "id": "list",
+                  "maxclass": "jsui",
                   "patching_rect": [
-                    804,
+                    28,
                     398,
-                    108,
-                    28
+                    1004,
+                    256
                   ],
-                  "text": "PAGE -",
                   "presentation": 1,
                   "presentation_rect": [
-                    804,
+                    28,
                     398,
-                    108,
-                    28
+                    1004,
+                    256
                   ],
-                  "varname": "pageup",
-                  "mode": 0,
-                  "fontsize": 13.0,
-                  "bgcolor": [
-                    0.16,
-                    0.2,
-                    0.27,
-                    1
+                  "varname": "list",
+                  "filename": "setlist_ui.js",
+                  "border": 0,
+                  "numinlets": 1,
+                  "numoutlets": 1,
+                  "outlettype": [
+                    ""
                   ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "pageupcmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    550,
-                    150,
-                    22
-                  ],
-                  "text": "pageup"
-                }
-              },
-              {
-                "box": {
-                  "id": "pagedown",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    924,
-                    398,
-                    108,
-                    28
-                  ],
-                  "text": "PAGE +",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    924,
-                    398,
-                    108,
-                    28
-                  ],
-                  "varname": "pagedown",
-                  "mode": 0,
-                  "fontsize": 13.0,
-                  "bgcolor": [
-                    0.16,
-                    0.2,
-                    0.27,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "pagedowncmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    600,
-                    150,
-                    22
-                  ],
-                  "text": "pagedown"
-                }
-              },
-              {
-                "box": {
-                  "id": "row0",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    28,
-                    440,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    28,
-                    440,
-                    494,
-                    45
-                  ],
-                  "varname": "row0",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row0cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    650,
-                    150,
-                    22
-                  ],
-                  "text": "choose 0"
-                }
-              },
-              {
-                "box": {
-                  "id": "row1",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    28,
-                    493,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    28,
-                    493,
-                    494,
-                    45
-                  ],
-                  "varname": "row1",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row1cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    700,
-                    150,
-                    22
-                  ],
-                  "text": "choose 1"
-                }
-              },
-              {
-                "box": {
-                  "id": "row2",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    28,
-                    546,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    28,
-                    546,
-                    494,
-                    45
-                  ],
-                  "varname": "row2",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row2cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    750,
-                    150,
-                    22
-                  ],
-                  "text": "choose 2"
-                }
-              },
-              {
-                "box": {
-                  "id": "row3",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    28,
-                    599,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    28,
-                    599,
-                    494,
-                    45
-                  ],
-                  "varname": "row3",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row3cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    800,
-                    150,
-                    22
-                  ],
-                  "text": "choose 3"
-                }
-              },
-              {
-                "box": {
-                  "id": "row4",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    538,
-                    440,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    538,
-                    440,
-                    494,
-                    45
-                  ],
-                  "varname": "row4",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row4cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    850,
-                    150,
-                    22
-                  ],
-                  "text": "choose 4"
-                }
-              },
-              {
-                "box": {
-                  "id": "row5",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    538,
-                    493,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    538,
-                    493,
-                    494,
-                    45
-                  ],
-                  "varname": "row5",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row5cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    900,
-                    150,
-                    22
-                  ],
-                  "text": "choose 5"
-                }
-              },
-              {
-                "box": {
-                  "id": "row6",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    538,
-                    546,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    538,
-                    546,
-                    494,
-                    45
-                  ],
-                  "varname": "row6",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row6cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    950,
-                    150,
-                    22
-                  ],
-                  "text": "choose 6"
-                }
-              },
-              {
-                "box": {
-                  "id": "row7",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    538,
-                    599,
-                    494,
-                    45
-                  ],
-                  "text": "",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    538,
-                    599,
-                    494,
-                    45
-                  ],
-                  "varname": "row7",
-                  "mode": 0,
-                  "fontsize": 16.0,
-                  "bgcolor": [
-                    0.12,
-                    0.15,
-                    0.2,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "row7cmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    1000,
-                    150,
-                    22
-                  ],
-                  "text": "choose 7"
+                  "parameter_enable": 0
                 }
               },
               {
@@ -1234,14 +816,14 @@
                   "patching_rect": [
                     140,
                     752,
-                    310,
+                    250,
                     38
                   ],
                   "presentation": 1,
                   "presentation_rect": [
                     140,
                     752,
-                    310,
+                    250,
                     38
                   ],
                   "varname": "newname",
@@ -1269,14 +851,14 @@
                   "id": "newbpm",
                   "maxclass": "flonum",
                   "patching_rect": [
-                    460,
+                    400,
                     752,
                     100,
                     38
                   ],
                   "presentation": 1,
                   "presentation_rect": [
-                    460,
+                    400,
                     752,
                     100,
                     38
@@ -1298,6 +880,55 @@
                     1,
                     1
                   ]
+                }
+              },
+              {
+                "box": {
+                  "id": "tap",
+                  "maxclass": "textbutton",
+                  "patching_rect": [
+                    510,
+                    752,
+                    50,
+                    38
+                  ],
+                  "presentation": 1,
+                  "presentation_rect": [
+                    510,
+                    752,
+                    50,
+                    38
+                  ],
+                  "varname": "tap",
+                  "text": "TAP",
+                  "mode": 0,
+                  "fontsize": 13.0,
+                  "bgcolor": [
+                    0.16,
+                    0.2,
+                    0.27,
+                    1
+                  ],
+                  "textcolor": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "rounded": 10.0
+                }
+              },
+              {
+                "box": {
+                  "id": "tapcmd",
+                  "maxclass": "message",
+                  "patching_rect": [
+                    1100,
+                    1180,
+                    150,
+                    22
+                  ],
+                  "text": "tap"
                 }
               },
               {
@@ -1535,9 +1166,9 @@
                   "varname": "editmode",
                   "texton": "EDIT ON",
                   "bgoncolor": [
-                    0.2,
-                    0.33,
-                    0.45,
+                    1,
+                    0.27,
+                    0.13,
                     1
                   ],
                   "textoncolor": [
@@ -1845,246 +1476,6 @@
               {
                 "patchline": {
                   "source": [
-                    "pageup",
-                    0
-                  ],
-                  "destination": [
-                    "pageupcmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "pageupcmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "pagedown",
-                    0
-                  ],
-                  "destination": [
-                    "pagedowncmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "pagedowncmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row0",
-                    0
-                  ],
-                  "destination": [
-                    "row0cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row0cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row1",
-                    0
-                  ],
-                  "destination": [
-                    "row1cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row1cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row2",
-                    0
-                  ],
-                  "destination": [
-                    "row2cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row2cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row3",
-                    0
-                  ],
-                  "destination": [
-                    "row3cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row3cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row4",
-                    0
-                  ],
-                  "destination": [
-                    "row4cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row4cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row5",
-                    0
-                  ],
-                  "destination": [
-                    "row5cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row5cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row6",
-                    0
-                  ],
-                  "destination": [
-                    "row6cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row6cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row7",
-                    0
-                  ],
-                  "destination": [
-                    "row7cmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "row7cmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
                     "refresh",
                     0
                   ],
@@ -2374,6 +1765,42 @@
                 "patchline": {
                   "source": [
                     "deletecmd",
+                    0
+                  ],
+                  "destination": [
+                    "js",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "list",
+                    0
+                  ],
+                  "destination": [
+                    "js",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "tap",
+                    0
+                  ],
+                  "destination": [
+                    "tapcmd",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "tapcmd",
                     0
                   ],
                   "destination": [
