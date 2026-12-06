@@ -237,7 +237,12 @@ const pl2=(x,y)=>pan.lines.some(l=>l.patchline.source.join()===x&&l.patchline.de
 assert(cmd('keyin')==='key'&&cmd('keyactive')==='active'&&cmd('keygate')==='gate 1'&&cmd('keypre')==='prepend key'&&cmd('typedpre')==='prepend typing');
 assert(pl2('keyactive,0','keygate,0')&&pl2('keyin,0','keygate,1')&&pl2('keygate,0','keypre,0')&&pl2('keypre,0','js,0')&&pl2('newname,1','typedpre,0')&&pl2('typedpre,0','js,0'));
 assert(!pl2('keyin,0','js,0'));assert(box('keyshint').presentation_rect[1]+box('keyshint').presentation_rect[3]<=810);
+// Setlist file: EXPORT YAML opens a save dialog, IMPORT YAML an open dialog; each sends the chosen path to the script.
+for(const [b,k,d,pre,t] of [['exportbtn','exportclick','savedlg','exportpre','savedialog'],['importbtn','importclick','opendlg','importpre','opendialog']]) {
+ assert(pl2(b+',0',k+',0')&&pl2(k+',0',d+',0')&&pl2(d+',0',pre+',0')&&pl2(pre+',0','js,0'),b);assert.equal(cmd(k),'bang');assert.equal(cmd(d),t);}
+assert.equal(cmd('exportpre'),'prepend exportfile');assert.equal(cmd('importpre'),'prepend importfile');
+assert(right('hint')<=R('exportbtn')[0]&&right('exportbtn')<=R('importbtn')[0]&&right('importbtn')<=1032);assert(box('hint').text.length*14*0.5<=R('hint')[2]);
 const {pack,unpack,NAME}=require('./build_amxd.cjs'),js=fs.readFileSync(__dirname+'/stage_click.js'),ujs=fs.readFileSync(__dirname+'/setlist_ui.js'),amxd=pack(p,{'stage_click.js':js,'setlist_ui.js':ujs}),back=unpack(amxd);
 assert.equal(amxd.toString('latin1',8,12),'iiii');assert.deepEqual(Object.keys(back),[NAME,'stage_click.js','setlist_ui.js']);assert(back['stage_click.js'].equals(js));assert(back['setlist_ui.js'].equals(ujs));
 const dev=JSON.parse(back[NAME].toString('utf8').replace(/\0$/,''));assert.equal(dev.patcher.project.amxdtype,0x69696969);assert.deepEqual(dev.patcher.boxes,p.patcher.boxes);
-console.log('PASS: start, stop, next/previous, empty scenes hidden, boundaries, external launch, cancellation, reorder, setlist add/update, per-song accent, edit mode move/delete, drag and drop, concert cover flow with browse / first song, full edit grid without transport, ON AIR edit look, tap tempo, song parts, keyboard shortcuts, edit mode never launches, click synth wiring, patch wiring, frozen amxd packing. Live/Max runtime still untested.');
+console.log('PASS: start, stop, next/previous, empty scenes hidden, boundaries, external launch, cancellation, reorder, setlist add/update, per-song accent, edit mode move/delete, drag and drop, concert cover flow with browse / first song, full edit grid without transport, ON AIR edit look, tap tempo, song parts, keyboard shortcuts, edit mode never launches, EXPORT / IMPORT YAML wiring, click synth wiring, patch wiring, frozen amxd packing. Live/Max runtime still untested.');

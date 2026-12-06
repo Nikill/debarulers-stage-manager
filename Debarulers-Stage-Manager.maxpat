@@ -760,15 +760,15 @@
                   "patching_rect": [
                     28,
                     713,
-                    990,
+                    740,
                     25
                   ],
-                  "text": "Type a name and BPM, pick the accent: ADD SONG appends a song (+name adds a part to the shown song), UPDATE CURRENT rewrites it.",
+                  "text": "ADD SONG appends a song (+name: a part of the shown song), UPDATE CURRENT rewrites it.",
                   "presentation": 1,
                   "presentation_rect": [
                     28,
                     713,
-                    990,
+                    740,
                     25
                   ],
                   "varname": "hint",
@@ -1632,6 +1632,156 @@
                     1
                   ]
                 }
+              },
+              {
+                "box": {
+                  "id": "exportbtn",
+                  "maxclass": "textbutton",
+                  "patching_rect": [
+                    780,
+                    710,
+                    120,
+                    30
+                  ],
+                  "text": "EXPORT YAML",
+                  "presentation": 1,
+                  "presentation_rect": [
+                    780,
+                    710,
+                    120,
+                    30
+                  ],
+                  "varname": "exportbtn",
+                  "mode": 0,
+                  "fontsize": 13.0,
+                  "bgcolor": [
+                    0.16,
+                    0.2,
+                    0.27,
+                    1
+                  ],
+                  "textcolor": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "rounded": 10.0
+                }
+              },
+              {
+                "box": {
+                  "id": "importbtn",
+                  "maxclass": "textbutton",
+                  "patching_rect": [
+                    912,
+                    710,
+                    120,
+                    30
+                  ],
+                  "text": "IMPORT YAML",
+                  "presentation": 1,
+                  "presentation_rect": [
+                    912,
+                    710,
+                    120,
+                    30
+                  ],
+                  "varname": "importbtn",
+                  "mode": 0,
+                  "fontsize": 13.0,
+                  "bgcolor": [
+                    0.16,
+                    0.2,
+                    0.27,
+                    1
+                  ],
+                  "textcolor": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ],
+                  "rounded": 10.0
+                }
+              },
+              {
+                "box": {
+                  "id": "exportclick",
+                  "maxclass": "message",
+                  "patching_rect": [
+                    20,
+                    1540,
+                    40,
+                    22
+                  ],
+                  "text": "bang"
+                }
+              },
+              {
+                "box": {
+                  "id": "savedlg",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    70,
+                    1540,
+                    80,
+                    22
+                  ],
+                  "text": "savedialog"
+                }
+              },
+              {
+                "box": {
+                  "id": "exportpre",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    160,
+                    1540,
+                    120,
+                    22
+                  ],
+                  "text": "prepend exportfile"
+                }
+              },
+              {
+                "box": {
+                  "id": "importclick",
+                  "maxclass": "message",
+                  "patching_rect": [
+                    20,
+                    1580,
+                    40,
+                    22
+                  ],
+                  "text": "bang"
+                }
+              },
+              {
+                "box": {
+                  "id": "opendlg",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    70,
+                    1580,
+                    80,
+                    22
+                  ],
+                  "text": "opendialog"
+                }
+              },
+              {
+                "box": {
+                  "id": "importpre",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    160,
+                    1580,
+                    120,
+                    22
+                  ],
+                  "text": "prepend importfile"
+                }
               }
             ],
             "lines": [
@@ -2215,6 +2365,102 @@
                 "patchline": {
                   "source": [
                     "typedpre",
+                    0
+                  ],
+                  "destination": [
+                    "js",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "exportbtn",
+                    0
+                  ],
+                  "destination": [
+                    "exportclick",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "exportclick",
+                    0
+                  ],
+                  "destination": [
+                    "savedlg",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "savedlg",
+                    0
+                  ],
+                  "destination": [
+                    "exportpre",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "exportpre",
+                    0
+                  ],
+                  "destination": [
+                    "js",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "importbtn",
+                    0
+                  ],
+                  "destination": [
+                    "importclick",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "importclick",
+                    0
+                  ],
+                  "destination": [
+                    "opendlg",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "opendlg",
+                    0
+                  ],
+                  "destination": [
+                    "importpre",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "importpre",
                     0
                   ],
                   "destination": [

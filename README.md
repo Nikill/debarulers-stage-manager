@@ -48,7 +48,35 @@ To reorder or delete songs from the panel, stop playback and turn on **EDIT SETL
 
 Edit mode never launches a song: titles, the keyboard shortcuts and the timer's START only select songs (or start the timer). It can be turned on during playback to look through the setlist: the selection then stays where you put it instead of jumping back to the playing song, but MOVE, DELETE and dragging wait until playback is stopped.
 
-Turn EDIT SETLIST off before the gig so titles launch songs again. Each edit is several steps in Live's undo history. You can still drag or delete scenes in Live; the panel follows on its next rescan. Other time signatures: edit the clip in Live.
+Turn EDIT SETLIST off before the gig so titles launch songs again. Each edit is several steps in Live's undo history. You can still drag or delete scenes in Live; the panel follows on its next rescan. Other time signatures: edit the clip in Live, or import them from a setlist file.
+
+## Setlist file (EXPORT YAML / IMPORT YAML)
+
+The setlist travels as a YAML text file, the same one as the web version of the Stage Manager on the Debarulers site: prepare a setlist in the browser and import it into Live, or export the set from Live and rehearse with the web version.
+
+```yaml
+version: 1
+accent: true              # global accent (ACCENT 1 on the device face)
+songs:
+  - name: Stream
+    bpm: 120
+  - name: Fantasy
+    bpm: 135
+    bars: 16              # bars before the next part (leave out to loop)
+    accent: false         # no accent on beat 1 (default true)
+    parts:
+      - name: Bridge
+        bpm: 90
+        beats: 3          # beats per bar (default 4)
+```
+
+- **EXPORT YAML** (next to the hint line) asks where to save and writes every song of the setlist: name and tempo of its scene (Live's tempo for a scene without one), beats per bar from the scene's time signature (otherwise the click clip's), the accent from beat 1 of the click clip, its parts, and `bars` for a click clip longer than one bar. `.yaml` is added to the name if needed.
+- **IMPORT YAML** reads a file and builds the setlist from it, with playback stopped. It never deletes anything: a song of the file found in the set (same name) is updated in place, with its clips on the other tracks; a song that is not there gets a new scene and click clip. The setlist is then put in the file's order. Songs of the set that are not in the file stay after the imported ones, and parts beyond those of the file stay at the end of their song; the status line says how many.
+- For each song and part, the import sets the scene's name, tempo and, when it is not 4/4, its time signature, and writes a looped click clip of `bars` bars (one bar without `bars`) of `beats` beats, C1 or C#1 on beat 1 per the song's accent. A click clip that already matches is left as it is, so importing the same file twice changes nothing. Other tracks are never written to.
+- A file with a mistake is refused before anything changes, with the line or the song at fault in the status line (for example `YAML line 3: unexpected indentation`). BPM: 20 to 999. Beats: 1 to 16.
+- The global accent of the file sets ACCENT 1 on the device face.
+
+Each import is many steps in Live's undo history: save the set before importing.
 
 ## Keyboard shortcuts
 
@@ -66,11 +94,11 @@ Keys typed in the song name field stay text: they do not trigger shortcuts. When
 
 ## Songs with tempo or time signature changes
 
-Split the song into parts, one scene per part, and let Live chain them:
+Split the song into parts, one scene per part, and let them chain:
 
-1. The song's first scene is a normal song (name, tempo, click clip). Right below it, add one scene per following part, named with a leading `+`, e.g. `+Bridge`. With the song shown at the top of the panel, typing `+Bridge` and its BPM then ADD SONG creates that scene with its tempo and a one-bar click clip, after the song's last part.
-2. Give each part scene its tempo and, if it changes, its time signature in Live's scene settings. Edit its click clip to match (signature, length, notes).
-3. Set a scene Follow Action (Live 11 or later) on every scene of the song except its last part: **Next**, after the length of that part. The last part keeps Follow Actions off, so the song stops there instead of running into the next song.
+1. The song's first scene is a normal song (name, tempo, click clip). Right below it, add one scene per following part, named with a leading `+`, e.g. `+Bridge`. With the song shown at the top of the panel, typing `+Bridge` and its BPM then ADD SONG creates that scene with its tempo and a one-bar click clip, after the song's last part. A setlist file with `parts` (see above) creates all of this at once.
+2. Give each part scene its tempo and, if it changes, its time signature in Live's scene settings. Edit its click clip to match (signature, notes).
+3. Make the click clip of every scene of the song except its last part as long as that part, e.g. 16 bars (with `bars: 16`, IMPORT YAML does it). When such a clip reaches its last bar, the panel launches the song's next part, which Live starts on the next bar: keep Live's global launch quantization at 1 Bar. A one-bar clip loops until you press NEXT, and the last part loops too, so the song never runs into the next one. A scene Follow Action **Next** set in Live (Live 11 or later) still works: it lands on the same scene at the same time.
 
 Every part needs its own clip on the click track: a scene launch stops the track's clip when its slot is empty, and the panel follows the click track.
 
@@ -85,7 +113,7 @@ The device synthesises a short sine blip modelled on the Pro Tools click, so no 
 - Keep your existing click track and looped MIDI clips.
 - One scene per song, with its name and its BPM enabled in the scene settings.
 - Only scenes with a clip on the click track are in the setlist: empty scenes (like Live's default ones) are hidden.
-- Disable Follow Actions on clips, and on scenes except between the parts of a song (see above), to keep song changes manual.
+- Disable Follow Actions on clips, and on scenes except between the parts of a song (see above), to keep song changes manual. Only songs with parts use click clips longer than one bar to chain; a song without parts can have a click clip of any length.
 - Set clips to Trigger mode, Loop on and Legato off so they restart from the beginning.
 - The panel respects Live's and the clips' launch quantization. During playback a launch may wait for the next bar; the screen shows PENDING. It does not impose a different quantization.
 - Do not arm other tracks; a scene launch fires all its clips, just like Live's scene button. The device targets your click set, not a recording session.
@@ -114,6 +142,8 @@ The device synthesises a short sine blip modelled on the Pro Tools click, so no 
 | MOVE UP / MOVE DOWN | In edit mode, moves the selected song one place. |
 | DELETE | In edit mode, press twice to delete the selected song. |
 | Keyboard | → ← / Page Down Up, Space, Home, Esc: see Keyboard shortcuts. |
+| EXPORT YAML | Saves the setlist to a YAML file, readable by the web version. |
+| IMPORT YAML | Builds the setlist from a YAML file (web version or EXPORT YAML), playback stopped; never deletes. |
 | ACCENT 1 (device face) | Global accent on/off for every song. |
 
 For the first song, click its title or use START if the right song is already shown. The device never starts anything on load.
@@ -132,6 +162,7 @@ The BPM shown during playback is Live's; when stopped, it is the scene's configu
 4. Launch a song directly from Live's grid: the panel must follow it.
 5. Check STOP during a quantized launch, and the first/last song limits.
 6. Save, close and reopen the set: no click must start on open; the panel must reconnect.
+7. If you use a setlist file: EXPORT YAML, then IMPORT YAML of that same file must change nothing. A song with a part of several bars must move to that part by itself.
 
 If the panel stays empty, open the Max console and look for a `js` error. If the message asks for a MIDI track, move the device directly onto the click track, outside any Rack. Once the device is saved in the right place, remove it and load it again.
 

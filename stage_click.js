@@ -98,10 +98,31 @@ function poll() {
             // In edit mode the selection is the user's: playback no longer pulls it back to the playing song.
             if(!editMode) currentId=scenes[live.song].id;
             if(scenes[live.song].id===pendingId) pendingId=0;
+            chain(slot,live);
         }
         if(pendingId && Date.now()-pendingAt>15000) { pendingId=0; announce('Launch not confirmed - check the click track'); }
         render();
     } catch(e) { ui('status','Connection lost - click REFRESH'); }
+}
+// Parts with a length: a part whose click clip is longer than one bar hands over to the song's next part at the end
+// of the clip. The script fires the next part's scene during the clip's last bar, so Live launches it on the next bar
+// (global launch quantization 1 Bar, Live's default). One-bar clips loop, as do last parts; a scene Follow Action set
+// in Live keeps working and lands on the same scene.
+var chainArmed = -1;
+function chain(slot,live) {
+    var s=scenes[live.song];
+    if(!s || live.part>=s.parts.length) return;
+    try {
+        var clip=clipAt(slot);
+        if(!clip) return;
+        reader.id=clip;
+        var len=Number(scalar(reader,'length')), beats=Number(scalar(reader,'signature_numerator'))||4, pos=Number(scalar(reader,'playing_position'));
+        if(!(len>beats)) return;
+        if(pos<len-beats) { chainArmed=slot; return; }
+        if(chainArmed!==slot) return;
+        chainArmed=-1;
+        reader.id=s.parts[live.part].id; reader.call('fire');
+    } catch(e) {}
 }
 function bpmText(s) { return s && s.bpm>0 ? String(Math.round(s.bpm*100)/100) : 'GLOBAL'; }
 function chronoText() {
@@ -290,16 +311,8 @@ function add() {
         var i=part ? lastIndex(host)+1 : scenes.length ? lastIndex(scenes[scenes.length-1])+1 : 0;
         song.call('create_scene',i);
         writeScene(ids(song.get('scenes'))[i]);
-        // One looped 4/4 bar: plain beats on 2-4, beat 1 set by downbeats().
-        reader.id=ids(track.get('clip_slots'))[i];
-        reader.call('create_clip',4);
-        reader.id=ids(reader.get('clip'))[0];
-        reader.set('name',newName); reader.set('looping',1);
-        reader.call('add_new_notes',{notes:[
-            {pitch:BEAT,start_time:1,duration:0.25,velocity:100},
-            {pitch:BEAT,start_time:2,duration:0.25,velocity:100},
-            {pitch:BEAT,start_time:3,duration:0.25,velocity:100}]});
-        downbeats(reader.id);
+        // One looped 4/4 bar: C1 (or C#1 without accent) on beat 1, C#1 on beats 2-4.
+        writeClick(ids(track.get('clip_slots'))[i],newName,4,1,newAccent);
         scan();
         announce((part?'Added part to '+host.name+': ':'Added: ')+newName+' / '+newBpm+' BPM'+(newAccent?'':' / no accent'));
     } catch(e) { announce('Add failed: '+e.message); scan(); }
@@ -392,7 +405,8 @@ function moveTo(i,j) {
         permute(scenes[a].index,order);
         currentId=ids(song.get('scenes'))[scenes[a].index+row]; scan();
         announce('Moved: '+s.name+' to position '+(j+1));
-    } catch(e) { announce('Move failed: '+e.message); scan(); }
+        return true;
+    } catch(e) { announce('Move failed: '+e.message); scan(); return false; }
 }
 function move(step) {
     var s=editOk(); if(!s) return;
@@ -460,3 +474,371 @@ function runkey() {
     else start();
 }
 function notifydeleted() { if(poller) poller.cancel(); ready=false; }
+
+// ---- Setlist file: EXPORT YAML / IMPORT YAML ----
+// The same YAML file as the web version on the Debarulers site, so a setlist goes back and forth between the two:
+//   version: 1
+//   accent: true          global accent (ACCENT 1 on the device face)
+//   songs:
+//     - name: Fantasy
+//       bpm: 135          the scene tempo
+//       beats: 3          beats per bar, default 4: the scene time signature
+//       bars: 16          bars before the next part starts, left out = loops: the click clip length
+//       accent: false     no accent on beat 1, default true: C1 or C#1 on beat 1 of the click clip
+//       parts:            the song's '+' scenes, in order
+//         - name: Bridge
+//           bpm: 90
+// The parser and writer are the web page's (its sm-core script), in plain ES5 for Max's js.
+var SetlistFile = (function () {
+    var VERSION = 1, BPM_MIN = 20, BPM_MAX = 999, BEATS_MAX = 16;
+    function isInt(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
+    function isList(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
+    function bool(v, where) {
+        if (v === true || v === false) return v;
+        var s = String(v).toLowerCase();
+        if (s === 'yes' || s === 'on') return true;
+        if (s === 'no' || s === 'off') return false;
+        throw new Error(where + ': must be true or false');
+    }
+    // A song: {name, bpm, beats, bars, accent, parts: [{name, bpm, beats, bars}]}. bars = null: the section loops.
+    function section(o, where, isSong) {
+        if (!o || typeof o !== 'object' || isList(o)) throw new Error(where + ': must be a map with name and bpm');
+        var name = o.name == null ? '' : String(o.name).trim();
+        if (!isSong) name = name.replace(/^\+\s*/, '') || 'Part';
+        if (!name) throw new Error(where + ': name is missing');
+        var label = where + ' (' + name + ')', bpm = Number(o.bpm);
+        if (o.bpm == null || o.bpm === '' || typeof o.bpm === 'boolean' || !isFinite(bpm) || bpm < BPM_MIN || bpm > BPM_MAX)
+            throw new Error(label + ': bpm must be a number between ' + BPM_MIN + ' and ' + BPM_MAX);
+        var beats = o.beats == null || o.beats === '' ? 4 : Number(o.beats);
+        if (!isInt(beats) || beats < 1 || beats > BEATS_MAX) throw new Error(label + ': beats must be a whole number between 1 and ' + BEATS_MAX);
+        var bars = o.bars == null || o.bars === '' ? null : Number(o.bars);
+        if (bars !== null && (!isInt(bars) || bars < 1)) throw new Error(label + ': bars must be a whole number from 1, or left out to loop');
+        var out = {name: name, bpm: Math.round(bpm * 100) / 100, beats: beats, bars: bars};
+        if (isSong) {
+            out.accent = o.accent == null ? true : bool(o.accent, label + ' accent');
+            var parts = o.parts == null ? [] : o.parts;
+            if (!isList(parts)) throw new Error(label + ': parts must be a list');
+            out.parts = [];
+            for (var k = 0; k < parts.length; k++) out.parts.push(section(parts[k], label + ' part ' + (k + 1), false));
+        }
+        return out;
+    }
+    function normalize(raw) {
+        if (!raw || typeof raw !== 'object' || isList(raw)) throw new Error('The setlist must be a map with a "songs" list');
+        if (raw.version != null && !(Number(raw.version) <= VERSION)) throw new Error('This file needs a newer Stage Manager (file version ' + raw.version + ')');
+        var songs = raw.songs == null ? [] : raw.songs, out = [];
+        if (!isList(songs)) throw new Error('"songs" must be a list');
+        for (var i = 0; i < songs.length; i++) out.push(section(songs[i], 'Song ' + (i + 1), true));
+        return {accent: raw.accent == null ? true : bool(raw.accent, 'accent'), songs: out};
+    }
+    // YAML: the subset a setlist needs (maps, lists, scalars, comments).
+    function yamlError(msg, line) { return new Error('YAML line ' + line + ': ' + msg); }
+    function stripComment(s) {
+        var q = null;
+        for (var i = 0; i < s.length; i++) {
+            var c = s.charAt(i);
+            if (q) { if (c === '\\' && q === '"') i++; else if (c === q) q = null; continue; }
+            if ((c === '"' || c === "'") && (i === 0 || /[\s:\-,]/.test(s.charAt(i - 1)))) q = c;
+            else if (c === '#' && (i === 0 || /\s/.test(s.charAt(i - 1)))) return s.slice(0, i);
+        }
+        return s;
+    }
+    var KEY = /^([A-Za-z_][\w-]*)\s*:(?:\s+(.*)|)$/, NUM = /^[-+]?(\d+\.?\d*|\.\d+)$/;
+    function value(s, line) {
+        var m;
+        if (s.charAt(0) === '"') {
+            m = /^"((?:[^"\\]|\\.)*)"$/.exec(s);
+            if (!m) throw yamlError('unterminated "quoted text"', line);
+            return m[1].replace(/\\u([0-9a-fA-F]{4})/g, function (_, h) { return String.fromCharCode(parseInt(h, 16)); })
+                .replace(/\\(.)/g, function (_, c) { return c === 'n' ? '\n' : c === 't' ? '\t' : c; });
+        }
+        if (s.charAt(0) === "'") {
+            m = /^'((?:[^']|'')*)'$/.exec(s);
+            if (!m) throw yamlError("unterminated 'quoted text'", line);
+            return m[1].replace(/''/g, "'");
+        }
+        if (s === '[]') return [];
+        if (s === '{}') return {};
+        if (/^[\[{|>&*!]/.test(s)) throw yamlError('inline lists, maps and multi-line text are not supported (put quotes around text starting with ' + s.charAt(0) + ')', line);
+        var low = s.toLowerCase();
+        if (low === 'true') return true;
+        if (low === 'false') return false;
+        if (low === 'null' || s === '~') return null;
+        if (NUM.test(s)) return Number(s);
+        return s;
+    }
+    function parse(text) {
+        var lines = [], raws = String(text).replace(/^\uFEFF/, '').split(/\r?\n/), i = 0;
+        for (var k = 0; k < raws.length; k++) {
+            if (/^ *\t/.test(raws[k])) throw yamlError('indent with spaces, not tabs', k + 1);
+            var s = stripComment(raws[k]).replace(/\s+$/, ''), t = s.replace(/^\s+/, '');
+            if (!t || t === '---' || t === '...') continue;
+            lines.push({indent: s.length - s.replace(/^ +/, '').length, text: t, line: k + 1});
+        }
+        function isItem(t) { return t === '-' || t.slice(0, 2) === '- '; }
+        function block() { return isItem(lines[i].text) ? seq(lines[i].indent) : map(lines[i].indent); }
+        function map(indent) {
+            var obj = {};
+            while (i < lines.length) {
+                var L = lines[i];
+                if (L.indent < indent || (L.indent === indent && isItem(L.text))) break;
+                if (L.indent > indent) throw yamlError('unexpected indentation', L.line);
+                var m = KEY.exec(L.text);
+                if (!m) throw yamlError('expected "key: value", got "' + L.text + '"', L.line);
+                if (Object.prototype.hasOwnProperty.call(obj, m[1])) throw yamlError('"' + m[1] + '" appears twice', L.line);
+                i++;
+                if (m[2]) obj[m[1]] = value(m[2], L.line);
+                else if (i < lines.length && lines[i].indent > indent) obj[m[1]] = block();
+                else if (i < lines.length && lines[i].indent === indent && isItem(lines[i].text)) obj[m[1]] = seq(indent);
+                else obj[m[1]] = null;
+            }
+            return obj;
+        }
+        function seq(indent) {
+            var arr = [];
+            while (i < lines.length) {
+                var L = lines[i];
+                if (L.indent > indent) throw yamlError('unexpected indentation', L.line);
+                if (L.indent < indent || !isItem(L.text)) break;
+                var after = L.text === '-' ? '' : L.text.slice(2), rest = after.replace(/^ +/, ''), inner = indent + 2 + (after.length - rest.length);
+                if (!rest) { i++; arr.push(i < lines.length && lines[i].indent > indent ? block() : null); }
+                else if (KEY.test(rest) || isItem(rest)) { lines[i] = {indent: inner, text: rest, line: L.line}; arr.push(block()); }
+                else { i++; arr.push(value(rest, L.line)); }
+            }
+            return arr;
+        }
+        if (!lines.length) return null;
+        if (lines.length === 1 && !isItem(lines[0].text) && !KEY.test(lines[0].text)) return value(lines[0].text, lines[0].line);
+        var doc = block();
+        if (i < lines.length) throw yamlError('unexpected content "' + lines[i].text + '"', lines[i].line);
+        return doc;
+    }
+    function quote(v) {
+        var s = String(v);
+        var plain = s !== '' && s === s.replace(/^\s+|\s+$/g, '') && !/^[-?:,\[\]{}#&*!|>'"%@`~]/.test(s) &&
+            !/:(\s|$)|\s#|[\n\t\\"]/.test(s) && !/^(true|false|null|yes|no|on|off)$/i.test(s) && !NUM.test(s);
+        return plain ? s : JSON.stringify(s);
+    }
+    function stringify(set) {
+        var out = ['# Debarulers Stage Manager setlist: the same file for the web version and the Max for Live device',
+            '# bpm: 20 to 999 / beats: beats per bar (default 4) / accent: false = no accent on beat 1',
+            '# bars: bars before the next part starts (leave out to loop)',
+            '# parts: sections played after the song, in order (tempo or time signature changes)',
+            'version: ' + VERSION, 'accent: ' + (set.accent !== false), set.songs.length ? 'songs:' : 'songs: []'];
+        function fields(o, pad) {
+            out.push(pad + 'bpm: ' + o.bpm);
+            if (o.beats !== 4) out.push(pad + 'beats: ' + o.beats);
+            if (o.bars) out.push(pad + 'bars: ' + o.bars);
+        }
+        for (var i = 0; i < set.songs.length; i++) {
+            var s = set.songs[i];
+            out.push('  - name: ' + quote(s.name));
+            fields(s, '    ');
+            if (s.accent === false) out.push('    accent: false');
+            if (s.parts.length) {
+                out.push('    parts:');
+                for (var k = 0; k < s.parts.length; k++) { out.push('      - name: ' + quote(s.parts[k].name)); fields(s.parts[k], '        '); }
+            }
+        }
+        return out.join('\n') + '\n';
+    }
+    return {VERSION: VERSION, normalize: normalize, parse: parse, stringify: stringify};
+})();
+
+// Files: UTF-8 both ways (accents in song names), read and written as bytes.
+function utf8(s) {
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c >= 0xD800 && c < 0xDC00 && i + 1 < s.length) {
+            var d = s.charCodeAt(i + 1);
+            if (d >= 0xDC00 && d < 0xE000) { c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00); i++; }
+        }
+        if (c < 0x80) out.push(c);
+        else if (c < 0x800) out.push(0xC0 | c >> 6, 0x80 | c & 63);
+        else if (c < 0x10000) out.push(0xE0 | c >> 12, 0x80 | c >> 6 & 63, 0x80 | c & 63);
+        else out.push(0xF0 | c >> 18, 0x80 | c >> 12 & 63, 0x80 | c >> 6 & 63, 0x80 | c & 63);
+    }
+    return out;
+}
+function unutf8(b) {
+    var s = '', i = (b[0] & 255) === 0xEF && (b[1] & 255) === 0xBB && (b[2] & 255) === 0xBF ? 3 : 0;
+    for (; i < b.length; i++) {
+        var c = b[i] & 255, n = 0;
+        if (c >= 0xF0) { n = 3; c &= 7; } else if (c >= 0xE0) { n = 2; c &= 15; } else if (c >= 0xC0) { n = 1; c &= 31; }
+        else if (c >= 0x80) { s += String.fromCharCode(c); continue; }
+        for (var k = 0; k < n && i + 1 < b.length; k++) c = (c << 6) | (b[++i] & 63);
+        if (c >= 0x10000) { c -= 0x10000; s += String.fromCharCode(0xD800 + (c >> 10), 0xDC00 + (c & 1023)); }
+        else s += String.fromCharCode(c);
+    }
+    return s;
+}
+function fileName(path) { return String(path).replace(/^.*[\/:]/, ''); }
+function readText(path) {
+    var f = new File(path, 'read'), bytes = [];
+    if (!f.isopen) throw new Error('cannot open ' + fileName(path));
+    try {
+        while (f.position < f.eof) {
+            var b = f.readbytes(Math.min(4096, f.eof - f.position));
+            if (!b || !b.length) break;
+            bytes = bytes.concat(b);
+        }
+    } finally { f.close(); }
+    return unutf8(bytes);
+}
+function writeText(path, s) {
+    var f = new File(path, 'write', 'TEXT');
+    if (!f.isopen) throw new Error('cannot write ' + fileName(path));
+    try {
+        f.eof = 0; f.position = 0;
+        var b = utf8(s);
+        for (var i = 0; i < b.length; i += 4096) f.writebytes(b.slice(i, i + 4096));
+    } finally { f.close(); }
+}
+function songCount(n) { return n + (n === 1 ? ' song' : ' songs'); }
+// ACCENT 1, the global accent toggle, sits on the device face (the parent patcher).
+function accentToggle() { var p = this.patcher.parentpatcher; return p ? p.getnamed('Accent') : null; }
+function globalAccent() { try { var o = accentToggle(); return o ? Number(o.getvalueof()) !== 0 : true; } catch (e) { return true; } }
+function setGlobalAccent(on) { try { var o = accentToggle(); if (o) o.setvalueof(on ? 1 : 0); } catch (e) {} }
+// The click clip in scene row 'index' of the click track, or 0.
+function clipAt(index) {
+    reader.id = ids(track.get('clip_slots'))[index];
+    if (Number(scalar(reader, 'has_clip')) !== 1) return 0;
+    return ids(reader.get('clip'))[0] || 0;
+}
+// Length (in beats), beats per bar and accent of a click clip. Accent = a C1 note on beat 1.
+function readClick(clip) {
+    reader.id = clip;
+    var o = {len: Number(scalar(reader, 'length')), beats: 0, accent: true};
+    try { o.beats = Number(scalar(reader, 'signature_numerator')) || 0; } catch (e) {}
+    try {
+        var r = reader.call('get_notes_extended', ACCENT, 1, 0, 0.01), notes = JSON.parse(Object.prototype.toString.call(r) === '[object Array]' ? r.join(' ') : String(r)).notes;
+        o.accent = !!(notes && notes.length);
+    } catch (e) {}
+    return o;
+}
+// What the file says about one scene: tempo (the song tempo when the scene has none), beats per bar from the
+// scene's time signature (else the clip's), bars from a click clip longer than one bar.
+function readSection(sc) {
+    reader.id = sc.id;
+    var o = {name: sc.name, bpm: Number(scalar(reader, 'tempo')), beats: 0, bars: null, accent: true}, sig = 0;
+    try { if (Number(scalar(reader, 'time_signature_enabled')) === 1) sig = Number(scalar(reader, 'time_signature_numerator')) || 0; } catch (e) {}
+    if (!(o.bpm > 0)) o.bpm = Number(scalar(song, 'tempo'));
+    o.bpm = Math.round(o.bpm * 100) / 100;
+    var clip = clipAt(sc.index), c = clip ? readClick(clip) : {len: 0, beats: 0, accent: true};
+    o.beats = sig || c.beats || 4;
+    if (c.len > o.beats) o.bars = Math.max(1, Math.round(c.len / o.beats));
+    o.accent = c.accent;
+    return o;
+}
+function setlistData() {
+    scan();
+    var data = {accent: globalAccent(), songs: []};
+    for (var i = 0; i < scenes.length; i++) {
+        var s = scenes[i], o = readSection(s);
+        o.parts = [];
+        for (var q = 0; q < s.parts.length; q++) { var p = readSection(s.parts[q]); delete p.accent; o.parts.push(p); }
+        data.songs.push(o);
+    }
+    return data;
+}
+// One looped click clip: 'bars' bars of 'beats' beats, C1 (accent) or C#1 on beat 1, C#1 on the other beats.
+function writeClick(slot, name, beats, bars, accent) {
+    reader.id = slot;
+    if (Number(scalar(reader, 'has_clip')) === 1) reader.call('delete_clip');
+    reader.call('create_clip', beats * bars);
+    reader.id = ids(reader.get('clip'))[0];
+    reader.set('name', name); reader.set('looping', 1);
+    if (beats !== 4) try { reader.set('signature_numerator', beats); } catch (e) {}
+    var notes = [];
+    for (var b = 0; b < bars; b++) for (var k = 0; k < beats; k++)
+        notes.push({pitch: k || !accent ? BEAT : ACCENT, start_time: b * beats + k, duration: 0.25, velocity: k || !accent ? 100 : 127});
+    reader.call('add_new_notes', {notes: notes});
+}
+// Writes one section of the file into scene row 'index': name, tempo, time signature, then the click clip,
+// rewritten only when its length, beats or accent differ (other clips of the scene are never touched).
+function writeSection(sceneId, index, name, sec, accent) {
+    reader.id = sceneId;
+    if (String(scalar(reader, 'name')) !== name) reader.set('name', name);
+    reader.set('tempo_enabled', 1); reader.set('tempo', sec.bpm);
+    try {
+        if (sec.beats !== 4 || Number(scalar(reader, 'time_signature_enabled')) === 1) {
+            reader.set('time_signature_numerator', sec.beats); reader.set('time_signature_denominator', 4); reader.set('time_signature_enabled', 1);
+        }
+    } catch (e) {}
+    var bars = sec.bars || 1, clip = clipAt(index);
+    if (clip) {
+        var c = readClick(clip);
+        if (c.len === sec.beats * bars && (c.beats || 4) === sec.beats && c.accent === accent) return;
+    }
+    writeClick(ids(track.get('clip_slots'))[index], name, sec.beats, bars, accent);
+}
+// Adds a scene at row i and writes the section into it; returns the scene id.
+function newSection(i, name, sec, accent) {
+    song.call('create_scene', i);
+    var id = ids(song.get('scenes'))[i];
+    writeSection(id, i, name, sec, accent);
+    return id;
+}
+// IMPORT YAML never deletes anything: songs of the file found in the set (same name) are updated, the others are added,
+// then the setlist is put in the file's order. Songs and parts that are not in the file stay, after the imported ones.
+function applySetlist(data) {
+    scan();
+    var want = [], taken = {}, added = 0, extra = 0, t, k, s;
+    for (t = 0; t < data.songs.length; t++) {
+        var id = 0;
+        for (k = 0; k < scenes.length && !id; k++) if (!taken[scenes[k].id] && String(scenes[k].name).trim() === data.songs[t].name) id = scenes[k].id;
+        taken[id] = 1; want.push(id);
+    }
+    for (t = 0; t < data.songs.length; t++) {
+        var d = data.songs[t];
+        if (want[t]) { s = scenes[at(want[t])]; writeSection(s.id, s.index, d.name, d, d.accent); }
+        else { want[t] = newSection(scenes.length ? lastIndex(scenes[scenes.length - 1]) + 1 : 0, d.name, d, d.accent); added++; }
+        scan();
+        for (var q = 0; q < d.parts.length; q++) {
+            s = scenes[at(want[t])];
+            if (q < s.parts.length) writeSection(s.parts[q].id, s.parts[q].index, '+' + d.parts[q].name, d.parts[q], d.accent);
+            else newSection(lastIndex(s) + 1, '+' + d.parts[q].name, d.parts[q], d.accent);
+            scan();
+        }
+        extra += Math.max(0, scenes[at(want[t])].parts.length - d.parts.length);
+    }
+    // File order: song t moves to position t. Moves keep scene rows, not ids, so track positions instead.
+    var rank = [];
+    for (k = 0; k < scenes.length; k++) rank.push(want.indexOf(scenes[k].id));
+    for (t = 0; t < want.length; t++) {
+        k = rank.indexOf(t);
+        if (k === t) continue;
+        if (!moveTo(k, t)) throw new Error('could not move ' + data.songs[t].name);
+        rank.splice(t, 0, rank.splice(k, 1)[0]);
+    }
+    setGlobalAccent(data.accent);
+    scan();
+    return {added: added, others: scenes.length - want.length, extra: extra};
+}
+// 'exportfile <path>' and 'importfile <path>' come from the panel's savedialog and opendialog.
+function exportfile() {
+    var path = Array.prototype.slice.call(arguments).join(' ');
+    if (!ready) { announce('Click REFRESH to connect'); return; }
+    if (!path) return;
+    if (!/\.ya?ml$/i.test(path)) path += '.yaml';
+    try {
+        var data = setlistData();
+        writeText(path, SetlistFile.stringify(data));
+        announce('Exported ' + songCount(data.songs.length) + ' to ' + fileName(path));
+    } catch (e) { announce('Export failed: ' + e.message); }
+}
+function importfile() {
+    var path = Array.prototype.slice.call(arguments).join(' '), data;
+    if (!ready) { announce('Click REFRESH to connect'); return; }
+    if (!path) return;
+    if (pendingId || Number(scalar(song, 'is_playing')) === 1) { announce('Stop playback before importing a setlist'); return; }
+    try { data = SetlistFile.normalize(SetlistFile.parse(readText(path))); }
+    catch (e) { announce('Import failed: ' + e.message); return; }
+    try {
+        var r = applySetlist(data);
+        currentId = scenes.length ? scenes[0].id : 0; viewId = 0; render();
+        announce('Imported ' + songCount(data.songs.length) + ' from ' + fileName(path) + (r.added ? ' (' + r.added + ' new)' : '') +
+            (r.others ? ' / ' + songCount(r.others) + ' not in the file kept at the end' : '') + (r.extra ? ' / ' + r.extra + ' extra parts kept' : ''));
+    } catch (e) { announce('Import failed: ' + e.message); scan(); }
+}

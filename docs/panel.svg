@@ -44,7 +44,7 @@
 <text x="32" y="685.6" font-size="14" fill="rgb(140,161,181)">Tracking: Click</text>
 <rect x="830" y="666" width="202" height="30" rx="10" fill="rgb(41,51,69)"/>
 <text x="931" y="681" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">REFRESH</text>
-<text x="32" y="729.6" font-size="14" fill="rgb(140,161,181)">Type a name and BPM, pick the accent: ADD SONG appends a song (+name adds a part to the shown song), UPDATE CURRENT rewrites it.</text>
+<text x="32" y="729.6" font-size="14" fill="rgb(140,161,181)">ADD SONG appends a song (+name: a part of the shown song), UPDATE CURRENT rewrites it.</text>
 <text x="32" y="775.6" font-size="14" fill="rgb(140,161,181)">NEW SONG</text>
 <rect x="140" y="752" width="250" height="38" fill="rgb(28,33,43)"/>
 <text x="144" y="772.2" font-size="18" fill="rgb(255,255,255)">Paper Kites</text>
@@ -74,4 +74,8 @@
 <rect x="872" y="150" width="160" height="34" rx="10" fill="rgb(41,51,69)"/>
 <text x="952" y="167" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">RESET</text>
 <text x="32" y="804.8" font-size="12" fill="rgb(140,161,181)">Keys (panel window in front):  ← → or Page Up / Down previous / next  ·  Space start / stop  ·  Home first song  ·  Esc stop.  In edit mode they move the selection.</text>
+<rect x="780" y="710" width="120" height="30" rx="10" fill="rgb(41,51,69)"/>
+<text x="840" y="725" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">EXPORT YAML</text>
+<rect x="912" y="710" width="120" height="30" rx="10" fill="rgb(41,51,69)"/>
+<text x="972" y="725" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">IMPORT YAML</text>
 </svg>
