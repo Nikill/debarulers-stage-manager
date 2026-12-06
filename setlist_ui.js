@@ -156,6 +156,12 @@ function onclick(x, y) {
     outlet(0, 'choose', i);
 }
 onclick.local = 1;
+function ondblclick(x, y) {
+    if (!data.edit) return;
+    var i = hit(x, y, grid(), false);
+    if (i >= 0) outlet(0, 'rename', i);
+}
+ondblclick.local = 1;
 function ondrag(x, y, but) {
     if (!data.edit || press < 0) return;
     if (but) {

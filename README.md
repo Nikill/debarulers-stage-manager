@@ -42,6 +42,7 @@ In concert mode the setlist is a cover flow: the current song big in the middle,
 To reorder or delete songs from the panel, stop playback and turn on **EDIT SETLIST**. The panel goes "On Air": red-orange frame around the window, red-orange status line and EDIT ON button, selected song in red-orange. Clicking a title then only selects it, without launching it:
 
 - **Drag a title** onto another position to move the song there, with its parts. Songs in between shift by one place; empty scenes stay between the same positions. Release outside the list to cancel.
+- **Single-click** selects a song and puts its name in the text field for direct updating; **double-click** selects and prepares a song for renaming there.
 - **MOVE UP / MOVE DOWN** swaps the selected song with the previous or next song: their clips on every track, name, tempo, time signature and color. Empty scenes in between stay where they are.
 - **DELETE** removes the selected song's scene, with its clips on every track, like deleting the scene in Live. Press it twice within 4 seconds to confirm.
 

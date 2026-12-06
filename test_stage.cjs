@@ -82,6 +82,8 @@ e.choose(1);e.moveup();assert(ui2.status.includes('EDIT SETLIST first'));assert.
 m.playing=1;e.editmode(1);e.moveup();assert(ui2.status.includes('Stop playback'));m.playing=0;e.pendingId=0;
 // In edit mode a title selects without launching.
 let fires=m.calls.filter(f=>f==='fire').length;e.choose(1);assert.equal(e.currentId,41);assert.equal(m.calls.filter(f=>f==='fire').length,fires);
+assert.equal(e.newName,'B');assert.equal(ui2.newname,'B');assert.equal(e.newBpm,135);assert.equal(ui2.newbpm,135);
+e.rename(1);assert.equal(e.currentId,41);assert.equal(e.newName,'B');assert.equal(ui2.newname,'B');
 e.moveup();assert.deepEqual(names(),['B','A','Gap','D']);assert.equal(row(2),'b,a,,d');assert.equal(row(5),'B,A,x,');
 assert.deepEqual(m.scenes.map(s=>s.tempo),[135,120,100,90]);assert.equal(m.scenes.length,4);// temporary scene removed
 assert.equal(e.at(e.currentId),0);assert.equal(e.scenes[0].name,'B');e.moveup();assert(ui2.status.includes('Already first'));
@@ -159,6 +161,7 @@ out.length=0;v.setlist(flow(5,19));v.paint();v.onclick(980,15);v.onclick(150,15)
 // Edit mode: every song on screen (10 songs: 2 columns of 5, smaller rows).
 out.length=0;
 out.length=0;v.setlist(rows10(1));v.onclick(10,10);v.ondrag(12,150,1);v.paint();v.ondrag(12,150,0);assert.deepEqual(out,['choose 0','drop 0 3']);
+out.length=0;v.setlist(rows10(1));v.ondblclick(10,10);assert.deepEqual(out,['rename 0']);
 out.length=0;v.onclick(10,10);v.ondrag(12,12,0);assert.deepEqual(out,['choose 0']);// no movement: select only
 out.length=0;v.onclick(10,10);v.ondrag(10,400,1);v.ondrag(10,400,0);assert.deepEqual(out,['choose 0']);// released outside: cancelled
 // TAP tempo: taps 500 ms apart give 120 BPM in the BPM field; a pause over 2 s starts a new count.

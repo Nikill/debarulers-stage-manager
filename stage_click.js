@@ -189,8 +189,24 @@ function start() { if(allowed()) fireIndex(at(currentId)); }
 function choose(r) {
     var i=Number(r);
     // In edit mode a title is only selected, never launched.
-    if(editMode) { if(scenes[i]) { currentId=scenes[i].id; noteUntil=0; render(); } return; }
+    if(editMode) { if(scenes[i]) { currentId=scenes[i].id; populateEditor(scenes[i]); noteUntil=0; render(); } return; }
     if(allowed()) fireIndex(i);
+}
+function populateEditor(s) {
+    newName=s.name;
+    ui('newname',s.name);
+    if(s.bpm>0) { newBpm=s.bpm; ui('newbpm',s.bpm); }
+}
+// Double-clicking an edit-mode title selects it and loads its name directly into the text field.
+function rename(r) {
+    if(!editMode) { announce('Turn on EDIT SETLIST first'); return; }
+    var i=Number(r), s=scenes[i];
+    if(!s) return;
+    currentId=s.id;
+    populateEditor(s);
+    noteUntil=0;
+    render();
+    announce('Renaming: '+s.name+' - edit the name and UPDATE CURRENT');
 }
 // Cover flow arrows: move the view one song, without launching anything.
 function browse(step) {
