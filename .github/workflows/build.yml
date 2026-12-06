@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: 20
       - run: node test_stage.cjs
+      - run: node test_setlist_file.cjs
       - run: node render_ui.cjs && git diff --exit-code docs/  # preview must match the patch
       - run: node build_amxd.cjs
       - run: cd dist && zip ../Debarulers-Stage-Manager.zip *
