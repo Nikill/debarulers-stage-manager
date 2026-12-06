@@ -3,8 +3,8 @@
 <text x="32" y="39.1" font-size="19" fill="rgb(115,217,189)">DEBARULERS  /  STAGE MANAGER</text>
 <text x="32" y="82.4" font-size="16" fill="rgb(232,240,247)">SONG 2 / 10</text>
 <text x="32" y="138" font-size="40" fill="rgb(232,240,247)">Stream</text>
-<text x="764" y="85.2" font-size="18" fill="rgb(115,217,189)">BPM</text>
-<text x="759" y="157.8" font-size="62" fill="rgb(232,240,247)">120</text>
+<text x="434" y="85.2" font-size="18" fill="rgb(115,217,189)">BPM</text>
+<text x="434" y="157.8" font-size="62" fill="rgb(232,240,247)">120</text>
 <text x="32" y="230.8" font-size="22" fill="rgb(250,184,94)">PLAYING</text>
 <text x="32" y="271.1" font-size="19" fill="rgb(232,240,247)">Next: Fantasy</text>
 <rect x="28" y="304" width="225" height="76" rx="10" fill="rgb(41,51,69)"/>
@@ -23,7 +23,6 @@
 <rect x="976" y="400" width="56" height="32" rx="10" fill="rgb(41,51,69)"/>
 <polygon points="1011,416 998,408 998,424" fill="rgb(255,255,255)"/>
 <text x="461.36" y="424" font-size="24" fill="rgb(255,255,255)">SONG 2 / 10</text>
-<text x="900.24" y="424" font-size="22" fill="rgb(255,255,255)">00:00:00</text>
 <rect x="28" y="440" width="1004" height="5" rx="2" fill="rgb(31,38,51)"/>
 <rect x="28" y="440" width="200.8" height="5" rx="2" fill="rgb(92,217,173)"/>
 <rect x="168.56" y="470.4" width="200.8" height="163.2" rx="14" fill="rgb(31,38,51)"/>
@@ -67,4 +66,13 @@
 <text x="658" y="681" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">MOVE DOWN</text>
 <rect x="721" y="666" width="100" height="30" rx="10" fill="rgb(89,51,51)"/>
 <text x="771" y="681" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">DELETE</text>
+<text x="854" y="38.2" font-size="18" fill="rgb(232,240,247)">15:07:21</text>
+<text x="624" y="85.2" font-size="18" fill="rgb(115,217,189)">TIMER</text>
+<text x="624" y="157.8" font-size="62" fill="rgb(232,240,247)">00:00:00</text>
+<rect x="840" y="98" width="64" height="42" rx="10" fill="rgb(41,51,69)"/>
+<text x="872" y="119" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">START</text>
+<rect x="908" y="98" width="64" height="42" rx="10" fill="rgb(41,51,69)"/>
+<text x="940" y="119" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">PAUSE</text>
+<rect x="976" y="98" width="56" height="42" rx="10" fill="rgb(41,51,69)"/>
+<text x="1004" y="119" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">RESET</text>
 </svg>
