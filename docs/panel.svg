@@ -75,4 +75,5 @@
 <text x="940" y="119" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">PAUSE</text>
 <rect x="976" y="98" width="56" height="42" rx="10" fill="rgb(41,51,69)"/>
 <text x="1004" y="119" font-size="13" fill="rgb(255,255,255)" text-anchor="middle" dominant-baseline="central">RESET</text>
+<text x="32" y="804.8" font-size="12" fill="rgb(140,161,181)">Keys (panel window in front):  ← → or Page Up / Down previous / next  ·  Space start / stop  ·  Home first song  ·  Esc stop.  In edit mode they move the selection.</text>
 </svg>

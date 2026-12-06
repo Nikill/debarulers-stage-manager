@@ -18,7 +18,7 @@ class API {
  if(fn==='create_clip'){model.scenes[this.id-100].has=1;model.clips[this.id-100]={length:arg};}const cl=model.clips[this.id-1000];if(fn==='add_new_notes')cl.notes=(cl.notes||[]).concat(arg.notes);
  if(fn==='remove_notes_extended'){const [p0,ps,t0,ts]=[...arguments].slice(1);cl.notes=(cl.notes||[]).filter(n=>!(n.pitch>=p0&&n.pitch<p0+ps&&n.start_time>=t0&&n.start_time<t0+ts));}if(fn==='fire'){model.slot=model.scenes.findIndex(s=>s.id===this.id);model.playing=1;model.tempo=model.scenes[model.slot].bpm;}if(fn==='stop_playing')model.playing=0;if(fn==='stop_all_clips')model.slot=-1;}
 }
-const ui={},scripts=[];const c={LiveAPI:API,Task:function(){this.cancel=()=>{};this.repeat=()=>{};},Date,Math,Number,String,Error,patcher:{message:(...a)=>scripts.push(a.join(' ')),getnamed:n=>({message:(k,...v)=>k==='set'||k==='setlist'?ui[n]=v[0]:ui[n+'.'+k]=v})}};
+const ui={},scripts=[];const c={LiveAPI:API,Task:function(fn,o){this.cancel=()=>{};this.repeat=()=>{};this.schedule=()=>fn.call(o);},Date,Math,Number,String,Error,patcher:{message:(...a)=>scripts.push(a.join(' ')),getnamed:n=>({message:(k,...v)=>k==='set'||k==='setlist'?ui[n]=v[0]:ui[n+'.'+k]=v})}};
 vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/stage_click.js','utf8'),c);
 c.init();assert.equal(c.currentId,10);
 // A scene with no click clip (e.g. Live's default empty scenes) is not part of the setlist.
@@ -72,9 +72,10 @@ class API2 {
   if(fn==='delete_scene'){m.scenes.splice(a[0],1);TR.forEach(t=>m.clips[t].splice(a[0],1));}
   if(fn==='duplicate_clip_to'){assert.equal(a[0],'id');const f=slotOf(this.id),t=slotOf(a[1]);m.clips[t.t][t.i]=m.clips[f.t][f.i];}
   if(fn==='delete_clip'){const o=slotOf(this.id);m.clips[o.t][o.i]=null;}
-  if(fn==='fire'){m.playing=1;m.slot=m.scenes.findIndex(s=>s.id===this.id);}}
+  if(fn==='fire'){m.playing=1;m.slot=m.scenes.findIndex(s=>s.id===this.id);}
+  if(fn==='stop_playing'){m.playing=0;m.slot=-1;}}
 }
-const ui2={},objs2={},scripts2=[],e={LiveAPI:API2,Task:function(){this.cancel=()=>{};this.repeat=()=>{};},Date,Math,Number,String,Error,patcher:{message:(...a)=>scripts2.push(a.join(' ')),getnamed:n=>objs2[n]||(objs2[n]={message:(k,...v)=>k==='set'||k==='setlist'?ui2[n]=v[0]:ui2[n+'.'+k]=v})}};
+const ui2={},objs2={},scripts2=[],e={LiveAPI:API2,Task:function(fn,o){this.cancel=()=>{};this.repeat=()=>{};this.schedule=()=>fn.call(o);},Date,Math,Number,String,Error,patcher:{message:(...a)=>scripts2.push(a.join(' ')),getnamed:n=>objs2[n]||(objs2[n]={message:(k,...v)=>k==='set'||k==='setlist'?ui2[n]=v[0]:ui2[n+'.'+k]=v})}};
 vm.createContext(e);vm.runInContext(fs.readFileSync(__dirname+'/stage_click.js','utf8'),e);
 e.init();assert.deepEqual(e.scenes.map(s=>s.name),['A','B','D']);// 'Gap' has no click clip
 const names=()=>m.scenes.map(s=>s.name),row=t=>m.clips[t].join();
@@ -171,6 +172,29 @@ now+=480;e.tap();assert.equal(ui2.newbpm,122);// average over the taps
 now+=3000;e.tap();assert(ui2.status.includes('keep tapping'));now+=600;e.tap();assert.equal(ui2.newbpm,100);
 for(let k=0;k<12;k++){now+=400;e.tap();}assert.equal(ui2.newbpm,150);assert(ui2.status.includes('(8 taps)'));// only the last 8 taps count
 now+=1990;e.tap();assert(ui2.status.includes('(8 taps)'));e.Date=Date;// a pause under 2 s keeps counting
+// Issue #1: in edit mode, playback no longer pulls the selection back to the playing song, and the timer never launches a song.
+m={scenes:[sc(300,'K1',100),sc(301,'K2',110),sc(302,'K3',120)],clips:{2:['a','b','c'],5:[null,null,null]},playing:0,slot:-1,next:400,calls:[]};
+const nfire=()=>m.calls.filter(f=>f==="fire").length;
+e.editmode(0);e.init();e.lastPress=0;e.choose(0);e.poll();assert.equal(m.slot,0);assert.equal(e.pendingId,0);
+e.editmode(1);assert(ui2.status.includes('Stop playback to move'));e.choose(2);e.poll();e.poll();assert.equal(e.currentId,302);assert.equal(m.slot,0);
+e.moveup();assert(ui2.status.includes('Stop playback'));assert.deepEqual(m.scenes.map(s=>s.name),['K1','K2','K3']);
+e.editmode(0);e.poll();assert.equal(e.currentId,300);// edit mode off: back to the playing song
+e.stop();e.timerreset();e.editmode(1);let f1=nfire();e.timerstart();assert.equal(nfire(),f1);assert.equal(m.playing,0);assert(ui2.status.includes('no song launched'));
+e.timerreset();e.editmode(0);
+// Issue #2: keyboard shortcuts. Concert mode drives the transport; edit mode moves the selection and never launches.
+const press=code=>{e.lastPress=0;e.key(code);e.poll();};
+e.currentId=300;press(29);assert.equal(m.slot,1);assert.equal(e.currentId,301);// right arrow: NEXT
+press(12);assert.equal(e.currentId,302);press(28);assert.equal(e.currentId,301);press(11);assert.equal(e.currentId,300);// Page Down, left arrow, Page Up
+press(32);assert.equal(m.playing,0);press(32);assert.equal(m.playing,1);assert.equal(m.slot,0);// Space: STOP while playing, START when stopped
+press(27);assert.equal(m.playing,0);// Escape: STOP
+e.currentId=302;f1=nfire();press(1);assert.equal(e.currentId,300);assert.equal(nfire(),f1);// Home: FIRST SONG, nothing launched when stopped
+press(65);press(30);assert.equal(nfire(),f1);assert.equal(e.currentId,300);// not shortcuts
+e.typing(32);press(32);assert.equal(nfire(),f1);assert.equal(m.playing,0);e.typedAt=0;// a space typed in the name field is text
+e.editmode(1);f1=nfire();
+press(29);assert.equal(e.currentId,301);assert.equal(e.newName,'K2');press(12);assert.equal(e.currentId,302);press(29);assert(ui2.status.includes('Already last'));
+press(1);assert.equal(e.currentId,300);press(28);assert(ui2.status.includes('Already first'));press(32);assert(ui2.status.includes('turn off EDIT SETLIST'));
+assert.equal(nfire(),f1);assert.equal(m.playing,0);
+e.editmode(0);e.lastPress=0;e.choose(1);e.poll();e.editmode(1);press(32);assert.equal(m.playing,0);e.editmode(0);// Space still stops playback in edit mode
 const p=JSON.parse(fs.readFileSync(__dirname+'/Debarulers-Stage-Manager.maxpat'));
 function validate(p){const ids=new Set(p.boxes.map(b=>b.box.id));for(const l of p.lines){assert(ids.has(l.patchline.source[0]));assert(ids.has(l.patchline.destination[0]));}for(const b of p.boxes)if(b.box.patcher)validate(b.box.patcher);}
 validate(p.patcher);
@@ -189,7 +213,12 @@ assert.deepEqual(box('bpm').presentation_rect,[430,98,160,105]);
 assert.deepEqual(box('timer').presentation_rect,[620,98,210,105]);
 assert(box('clock').presentation_rect[0]>800);
 assert(!pan.boxes.some(b=>/^row\d/.test(b.box.id)));assert(!pan.boxes.some(b=>/^page(up|down)/.test(b.box.id)));assert(pwire('tap','tapcmd')&&pwire('tapcmd','js')&&cmd('tapcmd')==='tap');assert.equal(pan.boxes[0].box.id,'frame');for(const x of ['previous','stop','start','next','nexttitle','page','list']) assert(pan.boxes.some(b=>b.box.varname===x),x);// names edit mode hides or movesassert.equal(box('frame').ignoreclick,1);
+// Keyboard: key presses reach the script only while the panel window is active; the name field reports its own keys.
+const pl2=(x,y)=>pan.lines.some(l=>l.patchline.source.join()===x&&l.patchline.destination.join()===y);
+assert(cmd('keyin')==='key'&&cmd('keyactive')==='active'&&cmd('keygate')==='gate 1'&&cmd('keypre')==='prepend key'&&cmd('typedpre')==='prepend typing');
+assert(pl2('keyactive,0','keygate,0')&&pl2('keyin,0','keygate,1')&&pl2('keygate,0','keypre,0')&&pl2('keypre,0','js,0')&&pl2('newname,1','typedpre,0')&&pl2('typedpre,0','js,0'));
+assert(!pl2('keyin,0','js,0'));assert(box('keyshint').presentation_rect[1]+box('keyshint').presentation_rect[3]<=810);
 const {pack,unpack,NAME}=require('./build_amxd.cjs'),js=fs.readFileSync(__dirname+'/stage_click.js'),ujs=fs.readFileSync(__dirname+'/setlist_ui.js'),amxd=pack(p,{'stage_click.js':js,'setlist_ui.js':ujs}),back=unpack(amxd);
 assert.equal(amxd.toString('latin1',8,12),'iiii');assert.deepEqual(Object.keys(back),[NAME,'stage_click.js','setlist_ui.js']);assert(back['stage_click.js'].equals(js));assert(back['setlist_ui.js'].equals(ujs));
 const dev=JSON.parse(back[NAME].toString('utf8').replace(/\0$/,''));assert.equal(dev.patcher.project.amxdtype,0x69696969);assert.deepEqual(dev.patcher.boxes,p.patcher.boxes);
-console.log('PASS: start, stop, next/previous, empty scenes hidden, boundaries, external launch, cancellation, reorder, setlist add/update, per-song accent, edit mode move/delete, drag and drop, concert cover flow with browse / first song, full edit grid without transport, ON AIR edit look, tap tempo, song parts, click synth wiring, patch wiring, frozen amxd packing. Live/Max runtime still untested.');
+console.log('PASS: start, stop, next/previous, empty scenes hidden, boundaries, external launch, cancellation, reorder, setlist add/update, per-song accent, edit mode move/delete, drag and drop, concert cover flow with browse / first song, full edit grid without transport, ON AIR edit look, tap tempo, song parts, keyboard shortcuts, edit mode never launches, click synth wiring, patch wiring, frozen amxd packing. Live/Max runtime still untested.');

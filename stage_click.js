@@ -95,8 +95,9 @@ function poll() {
         var slot=Number(scalar(track,'playing_slot_index'));
         var live=playingAt(slot);
         if(playing && live) {
-            currentId=scenes[live.song].id;
-            if(currentId===pendingId) pendingId=0;
+            // In edit mode the selection is the user's: playback no longer pulls it back to the playing song.
+            if(!editMode) currentId=scenes[live.song].id;
+            if(scenes[live.song].id===pendingId) pendingId=0;
         }
         if(pendingId && Date.now()-pendingAt>15000) { pendingId=0; announce('Launch not confirmed - check the click track'); }
         render();
@@ -123,7 +124,9 @@ function timerstart() {
         chronoRunning=true;
         if(!chronoEverStarted) {
             chronoEverStarted=true;
-            if(scenes.length) fireIndex(0);
+            // Edit mode never launches a song, not even from the timer.
+            if(editMode) announce('Timer started (edit mode: no song launched)');
+            else if(scenes.length) fireIndex(0);
         }
         render();
     }
@@ -305,7 +308,8 @@ function update() {
 function editmode(v) {
     editMode=!!Number(v); deleteId=0;
     render();
-    announce(editMode?'Edit mode: titles select instead of launch':'Edit mode off: titles launch songs');
+    var running=ready && (pendingId || Number(scalar(song,'is_playing'))===1);
+    announce(editMode ? (running ? 'Edit mode: titles select only. Stop playback to move or delete songs' : 'Edit mode: titles select instead of launch') : 'Edit mode off: titles launch songs');
 }
 function editOk() {
     if(!ready) { announce('Click REFRESH to connect'); return null; }
@@ -397,5 +401,39 @@ function remove() {
         currentId=keep?keep.id:0; scan();
         announce('Deleted: '+s.name);
     } catch(e) { announce('Delete failed: '+e.message); scan(); }
+}
+// Keyboard shortcuts, for the keyboard or a page turner pedal, while the panel window is in front.
+// 'key <code>' comes from the key object (gated by active); codes are Max's: 28-31 arrows, 11 / 12 Page Up / Down, 1 Home, 27 Escape, 32 Space.
+// Concert mode: NEXT, PREVIOUS, START / STOP, FIRST SONG, STOP. Edit mode: the same keys move the selection and never launch a song.
+var KEYS = {29:'next', 12:'next', 28:'previous', 11:'previous', 32:'space', 1:'home', 27:'escape'};
+var typedAt = 0, keyTask = null, keyPending = null;
+// The name field reports each key typed in it ('typing <code>'): those keys are text, not shortcuts.
+function typing() { typedAt=Date.now(); }
+function key(code) {
+    var k=KEYS[Number(code)];
+    if(!k) return;
+    // The field may report its key just after the key object: decide a moment later.
+    keyPending=k;
+    if(!keyTask) keyTask=new Task(runkey,this);
+    keyTask.schedule(40);
+}
+function runkey() {
+    var k=keyPending; keyPending=null;
+    if(!k || !ready || Date.now()-typedAt<250) return;
+    var running=pendingId || Number(scalar(song,'is_playing'))===1;
+    if(k==='escape') { stop(); return; }
+    if(editMode) {
+        if(k==='space') { if(running) stop(); else announce('Edit mode: turn off EDIT SETLIST to play'); return; }
+        var i=k==='home' ? 0 : at(currentId)+(k==='next'?1:-1);
+        if(!scenes.length) return;
+        if(i<0 || i>=scenes.length) { announce(i<0?'Already first':'Already last'); return; }
+        choose(i);
+        return;
+    }
+    if(k==='next') next();
+    else if(k==='previous') previous();
+    else if(k==='home') firstsong();
+    else if(running) stop();
+    else start();
 }
 function notifydeleted() { if(poller) poller.cancel(); ready=false; }

@@ -46,7 +46,23 @@ To reorder or delete songs from the panel, stop playback and turn on **EDIT SETL
 - **MOVE UP / MOVE DOWN** swaps the selected song with the previous or next song: their clips on every track, name, tempo, time signature and color. Empty scenes in between stay where they are.
 - **DELETE** removes the selected song's scene, with its clips on every track, like deleting the scene in Live. Press it twice within 4 seconds to confirm.
 
+Edit mode never launches a song: titles, the keyboard shortcuts and the timer's START only select songs (or start the timer). It can be turned on during playback to look through the setlist: the selection then stays where you put it instead of jumping back to the playing song, but MOVE, DELETE and dragging wait until playback is stopped.
+
 Turn EDIT SETLIST off before the gig so titles launch songs again. Each edit is several steps in Live's undo history. You can still drag or delete scenes in Live; the panel follows on its next rescan. Other time signatures: edit the clip in Live.
+
+## Keyboard shortcuts
+
+With the panel window in front (click it once), the computer keyboard or a page turner pedal drives the panel:
+
+| Key | Concert mode | Edit mode |
+|---|---|---|
+| → or Page Down | NEXT | Select the next song |
+| ← or Page Up | PREVIOUS | Select the previous song |
+| Space | START, or STOP during playback | STOP during playback |
+| Home | FIRST SONG | Select the first song |
+| Esc | STOP | STOP |
+
+Keys typed in the song name field stay text: they do not trigger shortcuts. When Live's window is in front, Live keeps its own shortcuts and the panel ignores the keyboard.
 
 ## Songs with tempo or time signature changes
 
@@ -90,7 +106,7 @@ The device synthesises a short sine blip modelled on the Pro Tools click, so no 
 | REFRESH | Rescans scenes, or retries the connection after install. |
 | ADD SONG | Creates a scene + click clip from the name and BPM fields. |
 | TAP | Tap tempo into the BPM field for ADD SONG / UPDATE CURRENT. |
-| TIMER START | Starts the setlist timer; its first use also launches song 1. |
+| TIMER START | Starts the setlist timer; its first use also launches song 1 (not in edit mode). |
 | TIMER PAUSE | Pauses the setlist timer. |
 | TIMER RESET | Resets the setlist timer to `00:00:00`. |
 | ACCENT ON / NO ACCENT | Per-song accent used by ADD SONG and UPDATE CURRENT. |
@@ -98,6 +114,7 @@ The device synthesises a short sine blip modelled on the Pro Tools click, so no 
 | EDIT SETLIST | Edit mode (red-orange frame, whole setlist on screen): titles select instead of launch, drag to reorder; needs playback stopped. |
 | MOVE UP / MOVE DOWN | In edit mode, moves the selected song one place. |
 | DELETE | In edit mode, press twice to delete the selected song. |
+| Keyboard | → ← / Page Down Up, Space, Home, Esc: see Keyboard shortcuts. |
 | ACCENT 1 (device face) | Global accent on/off for every song. |
 
 For the first song, click its title or use START if the right song is already shown. The device never starts anything on load.

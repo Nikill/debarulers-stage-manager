@@ -156,7 +156,7 @@
                     0.13,
                     0
                   ],
-                  "rounded": 0
+                  "rounded": 0.0
                 }
               },
               {
@@ -1569,6 +1569,117 @@
                   ],
                   "text": "timerreset"
                 }
+              },
+              {
+                "box": {
+                  "id": "keyin",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    20,
+                    1420,
+                    40,
+                    22
+                  ],
+                  "text": "key",
+                  "numinlets": 0,
+                  "numoutlets": 4,
+                  "outlettype": [
+                    "int",
+                    "int",
+                    "int",
+                    "int"
+                  ]
+                }
+              },
+              {
+                "box": {
+                  "id": "keyactive",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    80,
+                    1420,
+                    50,
+                    22
+                  ],
+                  "text": "active",
+                  "numinlets": 0,
+                  "numoutlets": 1,
+                  "outlettype": [
+                    "int"
+                  ]
+                }
+              },
+              {
+                "box": {
+                  "id": "keygate",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    20,
+                    1460,
+                    60,
+                    22
+                  ],
+                  "text": "gate 1",
+                  "numinlets": 2,
+                  "numoutlets": 1,
+                  "outlettype": [
+                    ""
+                  ]
+                }
+              },
+              {
+                "box": {
+                  "id": "keypre",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    20,
+                    1500,
+                    90,
+                    22
+                  ],
+                  "text": "prepend key"
+                }
+              },
+              {
+                "box": {
+                  "id": "typedpre",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    140,
+                    1500,
+                    110,
+                    22
+                  ],
+                  "text": "prepend typing"
+                }
+              },
+              {
+                "box": {
+                  "id": "keyshint",
+                  "maxclass": "comment",
+                  "patching_rect": [
+                    28,
+                    790,
+                    1004,
+                    20
+                  ],
+                  "text": "Keys (panel window in front):  ← → or Page Up / Down previous / next  ·  Space start / stop  ·  Home first song  ·  Esc stop.  In edit mode they move the selection.",
+                  "presentation": 1,
+                  "presentation_rect": [
+                    28,
+                    790,
+                    1004,
+                    20
+                  ],
+                  "varname": "keyshint",
+                  "fontsize": 12.0,
+                  "textcolor": [
+                    0.55,
+                    0.63,
+                    0.71,
+                    1
+                  ]
+                }
               }
             ],
             "lines": [
@@ -2104,6 +2215,78 @@
                 "patchline": {
                   "source": [
                     "timerresetcmd",
+                    0
+                  ],
+                  "destination": [
+                    "js",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "keyactive",
+                    0
+                  ],
+                  "destination": [
+                    "keygate",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "keyin",
+                    0
+                  ],
+                  "destination": [
+                    "keygate",
+                    1
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "keygate",
+                    0
+                  ],
+                  "destination": [
+                    "keypre",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "keypre",
+                    0
+                  ],
+                  "destination": [
+                    "js",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "newname",
+                    1
+                  ],
+                  "destination": [
+                    "typedpre",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "typedpre",
                     0
                   ],
                   "destination": [

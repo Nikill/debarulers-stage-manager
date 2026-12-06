@@ -11,7 +11,10 @@ class LiveAPI {
    name:[s?s.name:'Click'],tempo:[s?s.bpm:slot>=0?scenes[slot].bpm:120],is_playing:[playing],playing_slot_index:[slot]}[k];}
  call(fn){if(fn==='fire'){slot=scenes.findIndex(s=>s.id===this.id);playing=1;}}
 }
-const text={},c={LiveAPI,Task:function(){this.repeat=()=>{};this.cancel=()=>{};},Date,Math,Number,String,Error,
+// Fixed wall-clock time, so the preview (header clock) is the same on every run and CI can compare it.
+const FIXED=new Date(2026,0,1,15,7,21).getTime();
+class FixedDate extends Date { constructor(...a){super(...(a.length?a:[FIXED]));} static now(){return FIXED;} }
+const text={},c={LiveAPI,Task:function(){this.repeat=()=>{};this.cancel=()=>{};},Date:FixedDate,Math,Number,String,Error,
  patcher:{message(){},getnamed:n=>({message:(k,...v)=>{if(k==='set'||k==='setlist')text[n]=v[0];}})}};
 vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'stage_click.js'),'utf8'),c);
 c.init();c.choose(1);c.poll();
