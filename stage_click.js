@@ -9,12 +9,12 @@ var note = '', noteUntil = 0;
 // Concert mode shows a cover flow around the current song; edit mode shows the whole setlist as a grid, for drag and drop.
 // viewId: song in the middle of the cover flow while browsing with the arrows (0 = follow the current song).
 var viewId = 0, shownId = 0;
-var sentList = '', sentEdit = null;
+var sentList = '', sentEdit = null, sentTimer = '', sentBpmSize = 0;
 var chronoStarted = 0, chronoElapsed = 0, chronoRunning = false, chronoEverStarted = false;
 // Edit mode hides the transport and moves the setlist header and grid up into its space: [concert, edit] presentation rects.
 var TRANSPORT = ['previous', 'stop', 'start', 'next', 'nexttitle'];
 var PLACES = {list: [[28, 398, 1004, 256], [28, 294, 1004, 360]]};
-var ONAIR = [1, 0.27, 0.13, 1], AMBER = [0.98, 0.72, 0.37, 1];
+var ONAIR = [1, 0.27, 0.13, 1], AMBER = [0.98, 0.72, 0.37, 1], INK = [0.91, 0.94, 0.97, 1], DIM = [0.55, 0.63, 0.71, 1];
 var newName = '', newBpm = 120, newAccent = true;
 var editMode = false, deleteId = 0, deleteAt = 0;
 var ACCENT = 36, BEAT = 37; // C1 = accent, C#1 = beat (the device plays any non-C1 note as beat)
@@ -38,7 +38,7 @@ function announce(s) { note=s; noteUntil=Date.now()+3500; ui('status',s); }
 function init() {
     if (poller) poller.cancel();
     ready=false;
-    resetChrono();
+    // The timer is not reset here: REFRESH after a lost connection must not lose the set's running time.
     try {
         song=new LiveAPI(null,'live_set');
         track=new LiveAPI(null,'this_device canonical_parent');
@@ -118,31 +118,54 @@ function clockText() {
     } catch(e) { return '--:--:--'; }
 }
 // Timer controls are independent of Live transport.
+// Its first START also launches song 1, but only from a stopped set: it never cuts a song that is playing,
+// for instance after a RESET in the middle of the gig, and never in edit mode.
 function timerstart() {
-    if(!chronoRunning) {
-        chronoStarted=Date.now();
-        chronoRunning=true;
-        if(!chronoEverStarted) {
-            chronoEverStarted=true;
-            // Edit mode never launches a song, not even from the timer.
-            if(editMode) announce('Timer started (edit mode: no song launched)');
-            else if(scenes.length) fireIndex(0);
-        }
-        render();
+    if(chronoRunning) return;
+    chronoStarted=Date.now();
+    chronoRunning=true;
+    if(!chronoEverStarted) {
+        chronoEverStarted=true;
+        var running=ready && (pendingId || Number(scalar(song,'is_playing'))===1);
+        if(editMode) announce('Timer started (edit mode: no song launched)');
+        else if(running) announce('Timer started');
+        else if(scenes.length) fireIndex(0);
     }
+    render();
 }
 function timerpause() {
-    if(chronoRunning) { chronoElapsed+=Date.now()-chronoStarted; chronoStarted=0; chronoRunning=false; render(); }
+    if(!chronoRunning) return;
+    chronoElapsed+=Date.now()-chronoStarted; chronoStarted=0; chronoRunning=false;
+    render(); announce('Timer paused at '+chronoText());
 }
+// The panel's timer button: START, PAUSE while running, RESUME when paused.
+function timertoggle() { if(chronoRunning) timerpause(); else timerstart(); }
 function timerreset() { resetChrono(); render(); announce('Timer reset'); }
+// Running timer in white, paused in amber, at zero dimmed; the button says what it will do.
+function renderTimer() {
+    ui('timer',chronoText());
+    var state=chronoRunning ? 'run' : chronoElapsed>0 ? 'pause' : 'zero';
+    if(state===sentTimer) return;
+    sentTimer=state;
+    var col=state==='run' ? INK : state==='pause' ? AMBER : DIM;
+    send('timer','textcolor',col[0],col[1],col[2],col[3]);
+    send('timerstart','text',state==='run' ? 'PAUSE' : state==='pause' ? 'RESUME' : 'START');
+    ui('timerlabel',state==='pause' ? 'TIMER  /  PAUSED' : 'TIMER');
+}
+// The BPM box fits three digits at full size: decimals and GLOBAL get a smaller font instead of wrapping.
+function renderBpm(t) {
+    ui('bpm',t);
+    var size=/^[0-9.]+$/.test(t) ? (t.length<=5 ? 62 : 52) : 34;
+    if(size!==sentBpmSize) { sentBpmSize=size; send('bpm','fontsize',size); }
+}
 function render() {
     var ci=at(currentId), pi=at(pendingId), current=scenes[ci];
     var playing=ready && Number(scalar(song,'is_playing'))===1;
     var slot=ready ? Number(scalar(track,'playing_slot_index')) : -1;
     ui('song',current?current.name:'No scene');
-    ui('bpm',playing && slot>=0 ? String(Math.round(Number(scalar(song,'tempo'))*100)/100) : bpmText(current));
+    renderBpm(playing && slot>=0 ? String(Math.round(Number(scalar(song,'tempo'))*100)/100) : bpmText(current));
     ui('clock',clockText());
-    ui('timer',chronoText());
+    renderTimer();
     ui('position',ci>=0 ? ('SONG '+(ci+1)+' / '+scenes.length) : 'SETLIST');
     ui('nexttitle',ci>=0 && ci+1<scenes.length ? 'Next: '+scenes[ci+1].name : 'End of setlist');
     var live=playing ? playingAt(slot) : null;
@@ -157,7 +180,7 @@ function render() {
     // A new current song (launch, playback, edit selection) brings the cover flow back to it.
     if(currentId!==shownId) { shownId=currentId; viewId=0; }
     if(viewId && at(viewId)<0) viewId=0;
-    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0,chrono:chronoText()});
+    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0});
     if(list!==sentList) { sentList=list; send('list','setlist',list); }
     // ON AIR look in edit mode: red-orange frame around the window and red-orange status line.
     if(sentEdit!==editMode) {
