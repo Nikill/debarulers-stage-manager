@@ -262,7 +262,7 @@
                   "patching_rect": [
                     28,
                     64,
-                    650,
+                    390,
                     28
                   ],
                   "text": "SETLIST",
@@ -270,7 +270,7 @@
                   "presentation_rect": [
                     28,
                     64,
-                    650,
+                    390,
                     28
                   ],
                   "varname": "position",
@@ -290,7 +290,7 @@
                   "patching_rect": [
                     28,
                     98,
-                    675,
+                    390,
                     96
                   ],
                   "text": "Connect to Ableton",
@@ -298,7 +298,7 @@
                   "presentation_rect": [
                     28,
                     98,
-                    675,
+                    390,
                     96
                   ],
                   "varname": "song",
@@ -318,7 +318,7 @@
                   "patching_rect": [
                     430,
                     65,
-                    160,
+                    170,
                     28
                   ],
                   "text": "BPM",
@@ -326,7 +326,7 @@
                   "presentation_rect": [
                     430,
                     65,
-                    160,
+                    170,
                     28
                   ],
                   "varname": "bpmlabel",
@@ -346,7 +346,7 @@
                   "patching_rect": [
                     430,
                     98,
-                    160,
+                    170,
                     105
                   ],
                   "text": "---",
@@ -354,7 +354,7 @@
                   "presentation_rect": [
                     430,
                     98,
-                    160,
+                    170,
                     105
                   ],
                   "varname": "bpm",
@@ -1364,7 +1364,8 @@
                     0.94,
                     0.97,
                     1
-                  ]
+                  ],
+                  "textjustification": 2
                 }
               },
               {
@@ -1372,17 +1373,17 @@
                   "id": "timerlabel",
                   "maxclass": "comment",
                   "patching_rect": [
-                    620,
+                    612,
                     65,
-                    210,
+                    250,
                     28
                   ],
                   "text": "TIMER",
                   "presentation": 1,
                   "presentation_rect": [
-                    620,
+                    612,
                     65,
-                    210,
+                    250,
                     28
                   ],
                   "varname": "timerlabel",
@@ -1400,25 +1401,25 @@
                   "id": "timer",
                   "maxclass": "comment",
                   "patching_rect": [
-                    620,
+                    612,
                     98,
-                    210,
+                    250,
                     105
                   ],
                   "text": "00:00:00",
                   "presentation": 1,
                   "presentation_rect": [
-                    620,
+                    612,
                     98,
-                    210,
+                    250,
                     105
                   ],
                   "varname": "timer",
-                  "fontsize": 62.0,
+                  "fontsize": 58.0,
                   "textcolor": [
-                    0.91,
-                    0.94,
-                    0.97,
+                    0.55,
+                    0.63,
+                    0.71,
                     1
                   ]
                 }
@@ -1428,58 +1429,22 @@
                   "id": "timerstart",
                   "maxclass": "textbutton",
                   "patching_rect": [
-                    840,
+                    872,
                     98,
-                    64,
-                    42
+                    160,
+                    46
                   ],
                   "text": "START",
                   "presentation": 1,
                   "presentation_rect": [
-                    840,
+                    872,
                     98,
-                    64,
-                    42
+                    160,
+                    46
                   ],
                   "varname": "timerstart",
                   "mode": 0,
-                  "fontsize": 13.0,
-                  "bgcolor": [
-                    0.16,
-                    0.2,
-                    0.27,
-                    1
-                  ],
-                  "textcolor": [
-                    1,
-                    1,
-                    1,
-                    1
-                  ],
-                  "rounded": 10.0
-                }
-              },
-              {
-                "box": {
-                  "id": "timerpause",
-                  "maxclass": "textbutton",
-                  "patching_rect": [
-                    908,
-                    98,
-                    64,
-                    42
-                  ],
-                  "text": "PAUSE",
-                  "presentation": 1,
-                  "presentation_rect": [
-                    908,
-                    98,
-                    64,
-                    42
-                  ],
-                  "varname": "timerpause",
-                  "mode": 0,
-                  "fontsize": 13.0,
+                  "fontsize": 15.0,
                   "bgcolor": [
                     0.16,
                     0.2,
@@ -1500,18 +1465,18 @@
                   "id": "timerreset",
                   "maxclass": "textbutton",
                   "patching_rect": [
-                    976,
-                    98,
-                    56,
-                    42
+                    872,
+                    150,
+                    160,
+                    34
                   ],
                   "text": "RESET",
                   "presentation": 1,
                   "presentation_rect": [
-                    976,
-                    98,
-                    56,
-                    42
+                    872,
+                    150,
+                    160,
+                    34
                   ],
                   "varname": "timerreset",
                   "mode": 0,
@@ -1541,20 +1506,7 @@
                     150,
                     22
                   ],
-                  "text": "timerstart"
-                }
-              },
-              {
-                "box": {
-                  "id": "timerpausecmd",
-                  "maxclass": "message",
-                  "patching_rect": [
-                    1100,
-                    1210,
-                    150,
-                    22
-                  ],
-                  "text": "timerpause"
+                  "text": "timertoggle"
                 }
               },
               {
@@ -2167,30 +2119,6 @@
                 "patchline": {
                   "source": [
                     "timerstartcmd",
-                    0
-                  ],
-                  "destination": [
-                    "js",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "timerpause",
-                    0
-                  ],
-                  "destination": [
-                    "timerpausecmd",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "timerpausecmd",
                     0
                   ],
                   "destination": [

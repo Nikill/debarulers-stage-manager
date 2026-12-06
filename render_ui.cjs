@@ -47,7 +47,8 @@ for(const {box:b} of panel.boxes) {
   `<text x="${x+w/2}" y="${y+h/2}" font-size="${f}" fill="${col}" text-anchor="middle" dominant-baseline="central">${t}</text>`);
  else {
   if(b.maxclass==='textedit'||b.maxclass==='flonum') out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${rgb(b.bgcolor)}"/>`);
-  out.push(`<text x="${x+4}" y="${y+4+f*0.9}" font-size="${f}" fill="${col}">${t}</text>`);
+  // textjustification 2 = right-aligned (the header clock).
+  out.push(b.textjustification===2?`<text x="${x+w-4}" y="${y+4+f*0.9}" font-size="${f}" fill="${col}" text-anchor="end">${t}</text>`:`<text x="${x+4}" y="${y+4+f*0.9}" font-size="${f}" fill="${col}">${t}</text>`);
  }
 }
 fs.mkdirSync(path.join(__dirname,'docs'),{recursive:true});

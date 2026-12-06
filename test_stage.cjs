@@ -29,6 +29,22 @@ c.timerpause();assert.equal(c.chronoText(),'00:01:05');c.Date={now:()=>175000};c
 c.timerstart();c.Date={now:()=>176000};c.poll();assert.equal(c.chronoText(),'00:01:06');c.timerreset();assert.equal(c.chronoText(),'00:00:00');
 c.start();c.poll();assert.equal(model.tempo,120);assert.equal(c.pendingId,0);
 c.stop();assert.equal(model.playing,0);assert.equal(c.chronoText(),'00:00:00');c.Date=Date;
+// Timer: the button reads START / PAUSE / RESUME; the time is white running, amber paused, dimmed at zero.
+const shots=()=>model.calls.filter(x=>x[0]==='fire').length;
+c.Date={now:()=>200000};c.poll();assert.deepEqual(ui['timerstart.text'],['START']);assert.deepEqual(ui['timer.textcolor'],[0.55,0.63,0.71,1]);
+c.lastPress=0;c.start();c.poll();assert.equal(model.playing,1);let n0=shots();
+c.timertoggle();assert.equal(shots(),n0);assert(c.chronoRunning);// first START during playback: timer only, the song keeps playing
+assert.deepEqual(ui['timerstart.text'],['PAUSE']);assert.deepEqual(ui['timer.textcolor'],[0.91,0.94,0.97,1]);assert.equal(ui.timerlabel,'TIMER');
+c.Date={now:()=>230000};c.timertoggle();assert.equal(c.chronoText(),'00:00:30');assert.deepEqual(ui['timerstart.text'],['RESUME']);
+assert.deepEqual(ui['timer.textcolor'],[0.98,0.72,0.37,1]);assert.equal(ui.timerlabel,'TIMER  /  PAUSED');assert(ui.status.includes('paused at 00:00:30'));
+c.timertoggle();c.Date={now:()=>240000};c.poll();assert.equal(c.chronoText(),'00:00:40');
+c.timerreset();c.timertoggle();assert.equal(shots(),n0);// RESET then START in the middle of a song: no jump back to song 1
+c.Date={now:()=>250000};c.init();assert.equal(c.chronoText(),'00:00:10');assert(c.chronoRunning);// reconnecting keeps the timer
+c.timerreset();c.stop();c.Date=Date;
+// The setlist view is no longer resent every second for the timer; the BPM shrinks instead of wrapping.
+assert(!('chrono' in JSON.parse(ui.list)));
+c.renderBpm('120');assert.deepEqual(ui['bpm.fontsize'],[62]);c.renderBpm('120.55');assert.deepEqual(ui['bpm.fontsize'],[52]);
+c.renderBpm('GLOBAL');assert.deepEqual(ui['bpm.fontsize'],[34]);c.renderBpm('99.5');assert.deepEqual(ui['bpm.fontsize'],[62]);
 c.lastPress=0;c.next();c.poll();assert.equal(c.currentId,11);assert.equal(model.tempo,135);
 c.lastPress=0;c.next();assert.equal(c.currentId,11);assert(ui.status.includes('End'));
 c.lastPress=0;c.previous();c.poll();assert.equal(c.currentId,10);
@@ -208,9 +224,12 @@ assert(pwire('editmode','editpre')&&pwire('editpre','js')&&cmd('editpre')==='pre
 for(const [b,c,t] of [['moveup','moveupcmd','moveup'],['movedown','movedowncmd','movedown'],['delete','deletecmd','remove']]) assert(pwire(b,c)&&pwire(c,'js')&&cmd(c)===t);
 const box=id=>pan.boxes.find(b=>b.box.id===id).box;
 assert(pwire('list','js')&&box('list').maxclass==='jsui'&&box('list').filename==='setlist_ui.js'&&box('list').varname==='list');
-for(const [b,c,t] of [['timerstart','timerstartcmd','timerstart'],['timerpause','timerpausecmd','timerpause'],['timerreset','timerresetcmd','timerreset']]) assert(pwire(b,c)&&pwire(c,'js')&&cmd(c)===t);
-assert.deepEqual(box('bpm').presentation_rect,[430,98,160,105]);
-assert.deepEqual(box('timer').presentation_rect,[620,98,210,105]);
+for(const [b,c,t] of [['timerstart','timerstartcmd','timertoggle'],['timerreset','timerresetcmd','timerreset']]) assert(pwire(b,c)&&pwire(c,'js')&&cmd(c)===t);
+assert(!pan.boxes.some(b=>/^timerpause/.test(b.box.id)));
+// Header: song, BPM, timer and timer buttons side by side, each wide enough for its text (Arial digit 0.556 em, colon 0.278 em).
+const R=id=>box(id).presentation_rect,right=id=>R(id)[0]+R(id)[2];
+assert(right('song')<=R('bpm')[0]&&right('bpm')<=R('timer')[0]&&right('timer')<=R('timerstart')[0]&&right('timerlabel')<=R('timerstart')[0]);
+assert((6*0.556+2*0.278)*box('timer').fontsize<=R('timer')[2]);assert((3*0.556)*62<=R('bpm')[2]&&(5*0.556+0.278)*52<=R('bpm')[2]);
 assert(box('clock').presentation_rect[0]>800);
 assert(!pan.boxes.some(b=>/^row\d/.test(b.box.id)));assert(!pan.boxes.some(b=>/^page(up|down)/.test(b.box.id)));assert(pwire('tap','tapcmd')&&pwire('tapcmd','js')&&cmd('tapcmd')==='tap');assert.equal(pan.boxes[0].box.id,'frame');for(const x of ['previous','stop','start','next','nexttitle','page','list']) assert(pan.boxes.some(b=>b.box.varname===x),x);// names edit mode hides or movesassert.equal(box('frame').ignoreclick,1);
 // Keyboard: key presses reach the script only while the panel window is active; the name field reports its own keys.
