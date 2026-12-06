@@ -23,8 +23,12 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/stage_click.js',
 c.init();assert.equal(c.currentId,10);
 // A scene with no click clip (e.g. Live's default empty scenes) is not part of the setlist.
 assert.deepEqual(c.scenes.map(s=>s.id),[10,11]);
+c.Date={now:()=>100000};c.timerstart();c.poll();assert.equal(c.chronoText(),'00:00:00');assert.equal(model.slot,0);assert.equal(model.playing,1);
+c.Date={now:()=>165000};c.poll();assert.equal(c.chronoText(),'00:01:05');
+c.timerpause();assert.equal(c.chronoText(),'00:01:05');c.Date={now:()=>175000};c.poll();assert.equal(c.chronoText(),'00:01:05');
+c.timerstart();c.Date={now:()=>176000};c.poll();assert.equal(c.chronoText(),'00:01:06');c.timerreset();assert.equal(c.chronoText(),'00:00:00');
 c.start();c.poll();assert.equal(model.tempo,120);assert.equal(c.pendingId,0);
-c.stop();assert.equal(model.playing,0);
+c.stop();assert.equal(model.playing,0);assert.equal(c.chronoText(),'00:00:00');c.Date=Date;
 c.lastPress=0;c.next();c.poll();assert.equal(c.currentId,11);assert.equal(model.tempo,135);
 c.lastPress=0;c.next();assert.equal(c.currentId,11);assert(ui.status.includes('End'));
 c.lastPress=0;c.previous();c.poll();assert.equal(c.currentId,10);
@@ -177,6 +181,10 @@ assert(pwire('editmode','editpre')&&pwire('editpre','js')&&cmd('editpre')==='pre
 for(const [b,c,t] of [['moveup','moveupcmd','moveup'],['movedown','movedowncmd','movedown'],['delete','deletecmd','remove']]) assert(pwire(b,c)&&pwire(c,'js')&&cmd(c)===t);
 const box=id=>pan.boxes.find(b=>b.box.id===id).box;
 assert(pwire('list','js')&&box('list').maxclass==='jsui'&&box('list').filename==='setlist_ui.js'&&box('list').varname==='list');
+for(const [b,c,t] of [['timerstart','timerstartcmd','timerstart'],['timerpause','timerpausecmd','timerpause'],['timerreset','timerresetcmd','timerreset']]) assert(pwire(b,c)&&pwire(c,'js')&&cmd(c)===t);
+assert.deepEqual(box('bpm').presentation_rect,[430,98,160,105]);
+assert.deepEqual(box('timer').presentation_rect,[620,98,210,105]);
+assert(box('clock').presentation_rect[0]>800);
 assert(!pan.boxes.some(b=>/^row\d/.test(b.box.id)));assert(!pan.boxes.some(b=>/^page(up|down)/.test(b.box.id)));assert(pwire('tap','tapcmd')&&pwire('tapcmd','js')&&cmd('tapcmd')==='tap');assert.equal(pan.boxes[0].box.id,'frame');for(const x of ['previous','stop','start','next','nexttitle','page','list']) assert(pan.boxes.some(b=>b.box.varname===x),x);// names edit mode hides or movesassert.equal(box('frame').ignoreclick,1);
 const {pack,unpack,NAME}=require('./build_amxd.cjs'),js=fs.readFileSync(__dirname+'/stage_click.js'),ujs=fs.readFileSync(__dirname+'/setlist_ui.js'),amxd=pack(p,{'stage_click.js':js,'setlist_ui.js':ujs}),back=unpack(amxd);
 assert.equal(amxd.toString('latin1',8,12),'iiii');assert.deepEqual(Object.keys(back),[NAME,'stage_click.js','setlist_ui.js']);assert(back['stage_click.js'].equals(js));assert(back['setlist_ui.js'].equals(ujs));

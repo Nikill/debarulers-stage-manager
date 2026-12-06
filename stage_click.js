@@ -10,6 +10,7 @@ var note = '', noteUntil = 0;
 // viewId: song in the middle of the cover flow while browsing with the arrows (0 = follow the current song).
 var viewId = 0, shownId = 0;
 var sentList = '', sentEdit = null;
+var chronoStarted = 0, chronoElapsed = 0, chronoRunning = false, chronoEverStarted = false;
 // Edit mode hides the transport and moves the setlist header and grid up into its space: [concert, edit] presentation rects.
 var TRANSPORT = ['previous', 'stop', 'start', 'next', 'nexttitle'];
 var PLACES = {list: [[28, 398, 1004, 256], [28, 294, 1004, 360]]};
@@ -37,6 +38,7 @@ function announce(s) { note=s; noteUntil=Date.now()+3500; ui('status',s); }
 function init() {
     if (poller) poller.cancel();
     ready=false;
+    resetChrono();
     try {
         song=new LiveAPI(null,'live_set');
         track=new LiveAPI(null,'this_device canonical_parent');
@@ -101,12 +103,43 @@ function poll() {
     } catch(e) { ui('status','Connection lost - click REFRESH'); }
 }
 function bpmText(s) { return s && s.bpm>0 ? String(Math.round(s.bpm*100)/100) : 'GLOBAL'; }
+function chronoText() {
+    var ms = chronoElapsed + (chronoRunning ? Date.now()-chronoStarted : 0);
+    var total = Math.max(0, Math.floor(ms/1000)), h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
+    return (h<10?'0'+h:h)+':'+(m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+}
+function resetChrono() { chronoStarted=0; chronoElapsed=0; chronoRunning=false; chronoEverStarted=false; }
+function clockText() {
+    try {
+        var d=new Date();
+        var h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
+        return (h<10?'0'+h:h)+':'+(m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+    } catch(e) { return '--:--:--'; }
+}
+// Timer controls are independent of Live transport.
+function timerstart() {
+    if(!chronoRunning) {
+        chronoStarted=Date.now();
+        chronoRunning=true;
+        if(!chronoEverStarted) {
+            chronoEverStarted=true;
+            if(scenes.length) fireIndex(0);
+        }
+        render();
+    }
+}
+function timerpause() {
+    if(chronoRunning) { chronoElapsed+=Date.now()-chronoStarted; chronoStarted=0; chronoRunning=false; render(); }
+}
+function timerreset() { resetChrono(); render(); announce('Timer reset'); }
 function render() {
     var ci=at(currentId), pi=at(pendingId), current=scenes[ci];
     var playing=ready && Number(scalar(song,'is_playing'))===1;
     var slot=ready ? Number(scalar(track,'playing_slot_index')) : -1;
     ui('song',current?current.name:'No scene');
     ui('bpm',playing && slot>=0 ? String(Math.round(Number(scalar(song,'tempo'))*100)/100) : bpmText(current));
+    ui('clock',clockText());
+    ui('timer',chronoText());
     ui('position',ci>=0 ? ('SONG '+(ci+1)+' / '+scenes.length) : 'SETLIST');
     ui('nexttitle',ci>=0 && ci+1<scenes.length ? 'Next: '+scenes[ci+1].name : 'End of setlist');
     var live=playing ? playingAt(slot) : null;
@@ -121,7 +154,7 @@ function render() {
     // A new current song (launch, playback, edit selection) brings the cover flow back to it.
     if(currentId!==shownId) { shownId=currentId; viewId=0; }
     if(viewId && at(viewId)<0) viewId=0;
-    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0});
+    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0,chrono:chronoText()});
     if(list!==sentList) { sentList=list; send('list','setlist',list); }
     // ON AIR look in edit mode: red-orange frame around the window and red-orange status line.
     if(sentEdit!==editMode) {

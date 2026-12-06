@@ -37,7 +37,7 @@ At the bottom of the panel, type a song name and its BPM:
 - **UPDATE CURRENT** renames, re-tempos and re-accents the song shown at the top.
 - **ACCENT 1** on the device face (next to OPEN PANEL) is the global switch, saved with the set: off, every song plays without accent whatever its clip says.
 
-In concert mode the setlist is a cover flow: the current song big in the middle, the 2 previous songs on the left and the 2 next on the right, under a `SONG 3 / 12` counter with a progress bar through the set. Click a card to launch that song. The arrows ◀ ▶ above the cards scroll through the setlist without launching anything (the current song stays green, the counter says which song you are viewing); the view comes back to the current song as soon as a song is launched. **FIRST SONG** goes back to the top of the setlist: when stopped, song 1 becomes the current song and START plays it; during playback, it only scrolls the view. In edit mode the transport buttons (PREVIOUS, STOP, START, NEXT) and the Next line disappear and the whole setlist takes their space, without pages: 2 columns up to 16 songs, 3 up to 24, one more column per 8 songs beyond (rows get smaller as the list grows).
+In concert mode the setlist is a cover flow: the current song big in the middle, the 2 previous songs on the left and the 2 next on the right, under a `SONG 3 / 12` counter with a progress bar through the set. The BPM is centred in the header, with a manual setlist timer to its right and the current wall-clock time in the top-right corner. **START** on the timer starts it and, on the first use, launches song 1; **PAUSE** freezes it; **RESET** returns it to `00:00:00`. Click a card to launch that song. The arrows ◀ ▶ above the cards scroll through the setlist without launching anything (the current song stays green, the counter says which song you are viewing); the view comes back to the current song as soon as a song is launched. **FIRST SONG** goes back to the top of the setlist: when stopped, song 1 becomes the current song and START plays it; during playback, it only scrolls the view. In edit mode the transport buttons (PREVIOUS, STOP, START, NEXT) and the Next line disappear and the whole setlist takes their space, without pages: 2 columns up to 16 songs, 3 up to 24, one more column per 8 songs beyond (rows get smaller as the list grows).
 
 To reorder or delete songs from the panel, stop playback and turn on **EDIT SETLIST**. The panel goes "On Air": red-orange frame around the window, red-orange status line and EDIT ON button, selected song in red-orange. Clicking a title then only selects it, without launching it:
 
@@ -89,6 +89,9 @@ The device synthesises a short sine blip modelled on the Pro Tools click, so no 
 | REFRESH | Rescans scenes, or retries the connection after install. |
 | ADD SONG | Creates a scene + click clip from the name and BPM fields. |
 | TAP | Tap tempo into the BPM field for ADD SONG / UPDATE CURRENT. |
+| TIMER START | Starts the setlist timer; its first use also launches song 1. |
+| TIMER PAUSE | Pauses the setlist timer. |
+| TIMER RESET | Resets the setlist timer to `00:00:00`. |
 | ACCENT ON / NO ACCENT | Per-song accent used by ADD SONG and UPDATE CURRENT. |
 | UPDATE CURRENT | Writes the name, BPM and accent fields to the current song. |
 | EDIT SETLIST | Edit mode (red-orange frame, whole setlist on screen): titles select instead of launch, drag to reorder; needs playback stopped. |
