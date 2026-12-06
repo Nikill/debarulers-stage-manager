@@ -23,6 +23,7 @@
 <rect x="976" y="400" width="56" height="32" rx="10" fill="rgb(41,51,69)"/>
 <polygon points="1011,416 998,408 998,424" fill="rgb(255,255,255)"/>
 <text x="461.36" y="424" font-size="24" fill="rgb(255,255,255)">SONG 2 / 10</text>
+<text x="900.24" y="424" font-size="22" fill="rgb(255,255,255)">00:00:00</text>
 <rect x="28" y="440" width="1004" height="5" rx="2" fill="rgb(31,38,51)"/>
 <rect x="28" y="440" width="200.8" height="5" rx="2" fill="rgb(92,217,173)"/>
 <rect x="168.56" y="470.4" width="200.8" height="163.2" rx="14" fill="rgb(31,38,51)"/>

@@ -8,7 +8,7 @@ outlets = 1;
 mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
-var data = {rows: [], current: -1, center: -1, edit: 0};
+var data = {rows: [], current: -1, center: -1, edit: 0, chrono: '00:00:00'};
 var BG = [0.055, 0.065, 0.085, 1], ROW = [0.12, 0.15, 0.2, 1], CURRENT = [0.16, 0.34, 0.33, 1], ONAIR = [1, 0.27, 0.13, 1], TEXT = [1, 1, 1, 1];
 var PROGRESS = [0.36, 0.85, 0.68, 1], MUTED = [0.6, 0.66, 0.74, 1], BUTTON = [0.16, 0.2, 0.27, 1];
 var MAXROWS = 8, MINROWS = 4, GAP = 8, COLGAP = 16;
@@ -75,6 +75,7 @@ function paintFlow(S) {
     paintButtons(S);
     // Counter and progress through the set; while browsing, which song the middle card is.
     text('SONG ' + (ci + 1) + ' / ' + n + (mid !== ci ? '   (viewing ' + (mid + 1) + ')' : ''), S.w / 2, 26, 24, TEXT, 1, S.w - 420, 1);
+    text(data.chrono || '00:00:00', S.w - 86, 26, 22, TEXT, 1, 150, 1);
     fill(ROW, 0, 42, S.w, 5, 2);
     if (ci >= 0) fill(PROGRESS, 0, 42, Math.max(5, S.w * (ci + 1) / n), 5, 2);
     for (k = 0; k < cards.length; k++) {

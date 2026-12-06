@@ -10,6 +10,7 @@ var note = '', noteUntil = 0;
 // viewId: song in the middle of the cover flow while browsing with the arrows (0 = follow the current song).
 var viewId = 0, shownId = 0;
 var sentList = '', sentEdit = null;
+var chronoStarted = 0, chronoRunning = false;
 // Edit mode hides the transport and moves the setlist header and grid up into its space: [concert, edit] presentation rects.
 var TRANSPORT = ['previous', 'stop', 'start', 'next', 'nexttitle'];
 var PLACES = {list: [[28, 398, 1004, 256], [28, 294, 1004, 360]]};
@@ -37,6 +38,7 @@ function announce(s) { note=s; noteUntil=Date.now()+3500; ui('status',s); }
 function init() {
     if (poller) poller.cancel();
     ready=false;
+    resetChrono();
     try {
         song=new LiveAPI(null,'live_set');
         track=new LiveAPI(null,'this_device canonical_parent');
@@ -90,6 +92,8 @@ function poll() {
     try {
         if(++tick%8===0) scan();
         var playing=Number(scalar(song,'is_playing'))===1;
+        if(playing && !chronoRunning) { chronoStarted=Date.now(); chronoRunning=true; }
+        if(!playing && chronoRunning) resetChrono();
         var slot=Number(scalar(track,'playing_slot_index'));
         var live=playingAt(slot);
         if(playing && live) {
@@ -101,6 +105,12 @@ function poll() {
     } catch(e) { ui('status','Connection lost - click REFRESH'); }
 }
 function bpmText(s) { return s && s.bpm>0 ? String(Math.round(s.bpm*100)/100) : 'GLOBAL'; }
+function chronoText() {
+    var ms = chronoRunning ? Date.now()-chronoStarted : 0;
+    var total = Math.max(0, Math.floor(ms/1000)), h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
+    return (h<10?'0'+h:h)+':'+(m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+}
+function resetChrono() { chronoStarted=0; chronoRunning=false; }
 function render() {
     var ci=at(currentId), pi=at(pendingId), current=scenes[ci];
     var playing=ready && Number(scalar(song,'is_playing'))===1;
@@ -121,7 +131,7 @@ function render() {
     // A new current song (launch, playback, edit selection) brings the cover flow back to it.
     if(currentId!==shownId) { shownId=currentId; viewId=0; }
     if(viewId && at(viewId)<0) viewId=0;
-    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0});
+    var list=JSON.stringify({rows:rows,current:ci,center:viewId?at(viewId):ci,edit:editMode?1:0,chrono:chronoText()});
     if(list!==sentList) { sentList=list; send('list','setlist',list); }
     // ON AIR look in edit mode: red-orange frame around the window and red-orange status line.
     if(sentEdit!==editMode) {
@@ -177,7 +187,7 @@ function stop() {
     try {
         // Stop queued clips as well, so a pending launch cannot restart playback.
         song.call('stop_all_clips',0); song.call('stop_playing');
-        pendingId=0; noteUntil=0; render();
+        pendingId=0; resetChrono(); noteUntil=0; render();
     } catch(e) { announce('Stop failed: '+e.message); }
 }
 // Setlist editor: fields send 'text <name>' and 'bpm <n>' right before add/update.

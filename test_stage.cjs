@@ -23,8 +23,10 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/stage_click.js',
 c.init();assert.equal(c.currentId,10);
 // A scene with no click clip (e.g. Live's default empty scenes) is not part of the setlist.
 assert.deepEqual(c.scenes.map(s=>s.id),[10,11]);
+c.Date={now:()=>100000};c.start();c.poll();assert.equal(JSON.parse(ui.list).chrono,'00:00:00');
+c.Date={now:()=>165000};c.poll();assert.equal(JSON.parse(ui.list).chrono,'00:01:05');
 c.start();c.poll();assert.equal(model.tempo,120);assert.equal(c.pendingId,0);
-c.stop();assert.equal(model.playing,0);
+c.stop();assert.equal(model.playing,0);assert.equal(JSON.parse(ui.list).chrono,'00:00:00');c.Date=Date;
 c.lastPress=0;c.next();c.poll();assert.equal(c.currentId,11);assert.equal(model.tempo,135);
 c.lastPress=0;c.next();assert.equal(c.currentId,11);assert(ui.status.includes('End'));
 c.lastPress=0;c.previous();c.poll();assert.equal(c.currentId,10);
